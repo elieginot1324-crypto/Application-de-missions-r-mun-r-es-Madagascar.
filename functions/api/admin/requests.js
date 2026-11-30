@@ -21,14 +21,40 @@ export async function onRequestPost({request,env}){
   if(!Number.isSafeInteger(id)||id<1||!allowed.includes(status))return json({success:false,message:"Tsy mety ny fangatahana."},400);
   const budget=data.agreed_budget_ariary==null||data.agreed_budget_ariary===""?null:Number(data.agreed_budget_ariary);
   if(budget!==null&&(!Number.isSafeInteger(budget)||budget<1000||budget>1000000000))return json({success:false,message:"Tsy mety ny tetibola nifanarahana."},400);
-  const row=await env.DB.prepare("SELECT id,client_id,title FROM job_requests WHERE id=? LIMIT 1").bind(id).first();
+  const row=await env.DB.prepare("SELECT id,client_id,title,status,admin_note,agreed_budget_ariary FROM job_requests WHERE id=? LIMIT 1").bind(id).first();
   if(!row)return json({success:false,message:"Tsy hita ilay fangatahana."},404);
+  const oldNote=String(row.admin_note||"");
+  const newNote=note||"";
+  const oldBudget=row.agreed_budget_ariary==null?null:Number(row.agreed_budget_ariary);
+  const statusChanged=row.status!==status;
+  const budgetChanged=oldBudget!==budget;
+  const noteChanged=oldNote!==newNote;
   const update=await env.DB.prepare("UPDATE job_requests SET status=?,admin_note=?,agreed_budget_ariary=?,updated_at=? WHERE id=?").bind(status,note||null,budget,new Date().toISOString(),id).run();
   if(!update.meta?.changes)return json({success:false,message:"Tsy voatahiry ny fanovana."},409);
-  await env.DB.batch([
-   env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,'job_request',?,?)").bind(admin.id,"job_request_"+status,id,note||"Sata novain'ny Administrateur"),
-   env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(row.client_id,"Nohavaozina ny fangatahanao","Nohavaozin'ny Administrateur ny fangatahana asa: "+row.title+". Midira hijery ny antsipiriany.")
-  ]);
-  return json({success:true,message:"Voatahiry ny fanovana ary nampandrenesina ny Mpanjifa."});
+
+  const budgetText=budget===null?"": " Tetibola nifanarahana: "+budget.toLocaleString("fr-FR")+" Ar.";
+  const statusMessages={
+   in_discussion:{title:"Eo am-piresahana ny fangatahanao",message:"Eo am-pandinihana sy fifampiresahana ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany."},
+   proposal_sent:{title:"Nalefa ho anao ny tolotra",message:"Nandefa tolotra momba ny fangatahanao ny MADAGASCAR EARN: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany sy hamaly."},
+   accepted:{title:"Nekena ny fangatahanao",message:"Neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany sy ny dingana manaraka."},
+   declined:{title:"Tsy nekena ny fangatahanao",message:"Tsy neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+ (newNote?" Fanamarihana: "+newNote:"")+" Midira hijery ny antsipiriany."}
+  };
+  let notification=null;
+  if(statusChanged){
+   notification=statusMessages[status];
+  }else if(budgetChanged){
+   notification={title:"Nohavaozina ny tetibola nifanarahana",message:"Nohavaozina ny tetibola momba ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany."};
+  }else if(noteChanged){
+   notification={title:"Nisy fanamarihana vaovao momba ny fangatahanao",message:"Nisy fanamarihana vaovao momba ny fangatahanao: "+row.title+". "+newNote+" Midira hijery ny antsipiriany."};
+  }
+
+  const statements=[
+   env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,'job_request',?,?)").bind(admin.id,"job_request_"+status,id,note||"Sata novain'ny Administrateur")
+  ];
+  if(notification){
+   statements.push(env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(row.client_id,notification.title,notification.message));
+  }
+  await env.DB.batch(statements);
+  return json({success:true,message:notification?"Voatahiry ny fanovana ary nalefa tamin'ny Mpanjifa ny fampahafantarana mifanaraka amin'izany.":"Voatahiry ny fanovana. Tsy nisy fanovana vaovao ka tsy nandefa fampahafantarana indray."});
  }catch(error){console.error("ADMIN_JOB_REQUEST_UPDATE_ERROR:",error);return json({success:false,message:"Nisy olana tamin'ny fanavaozana."},500);}
 }
