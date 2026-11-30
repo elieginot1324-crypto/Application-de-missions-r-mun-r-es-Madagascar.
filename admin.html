@@ -504,7 +504,7 @@ async function loadJobRequests(){
     '<label for="request-status-'+Number(r.id)+'">Sata</label><select id="request-status-'+Number(r.id)+'">'+
     ['received','in_discussion','proposal_sent','accepted','declined'].map(v=>'<option value="'+v+'" '+(r.status===v?'selected':'')+'>'+({received:"Voaray",in_discussion:"Eo am-piresahana",proposal_sent:"Nalefa ny tolotra",accepted:"Nekena",declined:"Tsy nekena"}[v])+'</option>').join("")+
     '</select><label for="request-budget-'+Number(r.id)+'">Tetibola nifanarahana (Ar)</label><input id="request-budget-'+Number(r.id)+'" type="number" min="1000" value="'+(r.agreed_budget_ariary||"")+'" placeholder="Ohatra: 50000">'+
-    '<label for="request-note-'+Number(r.id)+'">Fanamarihana / tolotra ho an'ny Mpanjifa</label><textarea id="request-note-'+Number(r.id)+'" rows="3" maxlength="3000">'+safe(r.admin_note||"")+'</textarea>'+
+    '<label for="request-note-'+Number(r.id)+'">Fanamarihana / tolotra ho an’ny Mpanjifa</label><textarea id="request-note-'+Number(r.id)+'" rows="3" maxlength="3000">'+safe(r.admin_note||"")+'</textarea>'+
     '<button type="button" onclick="saveJobRequest('+Number(r.id)+',this)">Tehirizo ny fanovana</button></article>';
   }).join(""):"<p>Tsy mbola misy fangatahana asa.</p>";
  }catch(error){status.textContent=error.message;}
