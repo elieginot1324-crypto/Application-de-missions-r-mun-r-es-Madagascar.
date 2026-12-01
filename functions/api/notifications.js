@@ -20,7 +20,14 @@ export async function onRequestGet({ request, env }) {
     if (!user || user.status !== "active") return json({ success:false, message:"Midira amin'ny kaonty aloha." }, 401);
     const result = await env.DB.prepare(`SELECT id, title, message, is_read, created_at
       FROM notifications WHERE user_id = ? ORDER BY created_at DESC LIMIT 30`).bind(user.id).all();
-    return json({ success:true, notifications:result.results || [] });
+    const notifications = (result.results || []).map(notification => ({
+      ...notification,
+      message: String(notification.message || "").replace(
+        /Connectez-vous pour consulter les détails\\.?/gi,
+        "Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."
+      )
+    }));
+    return json({ success:true, notifications });
   } catch (error) {
     console.error("NOTIFICATIONS_LIST_ERROR:", error);
     return json({ success:false, message:"Tsy afaka naka ny fampandrenesana." }, 500);
