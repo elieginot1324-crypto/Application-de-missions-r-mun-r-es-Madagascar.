@@ -325,6 +325,22 @@ async function loadAdminNotifications(){
       const date = document.createElement("small");
       date.textContent = item.created_at ? new Date(item.created_at).toLocaleString("fr-FR") : "";
       li.append(strong, message, date);
+      if(Number(item.is_read)!==1){
+        const readButton=document.createElement("button");
+        readButton.type="button";
+        readButton.textContent="Mariho fa novakiana";
+        readButton.style.cssText="display:block;margin-top:7px;background:#e7f6ed;color:#07583d;border:1px solid #b8ddc8;border-radius:8px;padding:7px 10px;font-weight:700;cursor:pointer";
+        readButton.addEventListener("click",async()=>{
+          readButton.disabled=true;readButton.textContent="Eo am-panovana...";
+          try{
+            const r=await fetch("/api/notifications",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({notification_id:item.id})});
+            const data=await r.json();
+            if(!r.ok||!data.success)throw new Error(data.message||"Tsy tontosa.");
+            await loadAdminNotifications();
+          }catch(error){readButton.disabled=false;readButton.textContent="Avereno andramana";status.textContent=error.message||"Tsy tontosa.";}
+        });
+        li.append(readButton);
+      }
       li.style.marginBottom = "12px";
       list.append(li);
     }
@@ -333,6 +349,14 @@ async function loadAdminNotifications(){
   }
 }
 loadAdminNotifications();
+let adminNotificationRefreshTimer=null;
+function startAdminNotificationRefresh(){
+  if(adminNotificationRefreshTimer)clearInterval(adminNotificationRefreshTimer);
+  adminNotificationRefreshTimer=setInterval(()=>{if(!document.hidden)loadAdminNotifications();},30000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loadAdminNotifications();});
+window.addEventListener("focus",loadAdminNotifications);
+startAdminNotificationRefresh();
 
 async function loadPendingMissions() {
   const status = document.getElementById("pendingMissionStatus");
