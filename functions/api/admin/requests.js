@@ -33,18 +33,18 @@ export async function onRequestPost({request,env}){
 
   const budgetText=budget===null?"": " Tetibola nifanarahana: "+budget.toLocaleString("fr-FR")+" Ar.";
   const statusMessages={
-   in_discussion:{title:"Eo am-piresahana ny fangatahanao",message:"Eo am-pandinihana sy fifampiresahana ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany."},
-   proposal_sent:{title:"Nalefa ho anao ny tolotra",message:"Nandefa tolotra momba ny fangatahanao ny MADAGASCAR EARN: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany sy hamaly."},
-   accepted:{title:"Nekena ny fangatahanao",message:"Neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany sy ny dingana manaraka."},
-   declined:{title:"Tsy nekena ny fangatahanao",message:"Tsy neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+ (newNote?" Fanamarihana: "+newNote:"")+" Midira hijery ny antsipiriany."}
+   in_discussion:{title:"Eo am-piresahana ny fangatahanao",message:"Eo am-pandinihana sy fifampiresahana ny fangatahanao: "+row.title+"."+budgetText+" Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."},
+   proposal_sent:{title:"Nalefa ho anao ny tolotra",message:"Nandefa tolotra momba ny fangatahanao ny MADAGASCAR EARN: "+row.title+"."+budgetText+" Consultez votre espace client pour découvrir l’offre et y répondre."},
+   accepted:{title:"Nekena ny fangatahanao",message:"Neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+budgetText+" Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."},
+   declined:{title:"Tsy nekena ny fangatahanao",message:"Tsy neken'ny MADAGASCAR EARN ny fangatahanao: "+row.title+"."+ (newNote?" Fanamarihana: "+newNote:"")+" Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."}
   };
   let notification=null;
   if(statusChanged){
    notification=statusMessages[status];
   }else if(budgetChanged){
-   notification={title:"Nohavaozina ny tetibola nifanarahana",message:"Nohavaozina ny tetibola momba ny fangatahanao: "+row.title+"."+budgetText+" Midira hijery ny antsipiriany."};
+   notification={title:"Nohavaozina ny tetibola nifanarahana",message:"Nohavaozina ny tetibola momba ny fangatahanao: "+row.title+"."+budgetText+" Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."};
   }else if(noteChanged){
-   notification={title:"Nisy fanamarihana vaovao momba ny fangatahanao",message:"Nisy fanamarihana vaovao momba ny fangatahanao: "+row.title+". "+newNote+" Midira hijery ny antsipiriany."};
+   notification={title:"Nisy fanamarihana vaovao momba ny fangatahanao",message:"Nisy fanamarihana vaovao momba ny fangatahanao: "+row.title+". "+newNote+" Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."};
   }
 
   const statements=[
