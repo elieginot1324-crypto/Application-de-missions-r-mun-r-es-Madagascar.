@@ -29,8 +29,7 @@ export async function onRequestPost({request,env}){
   const statusChanged=row.status!==status;
   const budgetChanged=oldBudget!==budget;
   const noteChanged=oldNote!==newNote;
-  const update=await env.DB.prepare("UPDATE job_requests SET status=?,admin_note=?,agreed_budget_ariary=?,updated_at=? WHERE id=?").bind(status,note||null,budget,new Date().toISOString(),id).run();
-  if(!update.meta?.changes)return json({success:false,message:"Tsy voatahiry ny fanovana."},409);
+  const updateStatement=env.DB.prepare("UPDATE job_requests SET status=?,admin_note=?,agreed_budget_ariary=?,updated_at=? WHERE id=?").bind(status,note||null,budget,new Date().toISOString(),id);
 
   const budgetText=budget===null?"": " Tetibola nifanarahana: "+budget.toLocaleString("fr-FR")+" Ar.";
   const statusMessages={
@@ -49,12 +48,14 @@ export async function onRequestPost({request,env}){
   }
 
   const statements=[
+   updateStatement,
    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,'job_request',?,?)").bind(admin.id,"job_request_"+status,id,note||"Sata novain'ny Administrateur")
   ];
   if(notification){
    statements.push(env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(row.client_id,notification.title,notification.message));
   }
-  await env.DB.batch(statements);
+  const batchResults=await env.DB.batch(statements);
+  if(!batchResults?.[0]?.meta?.changes)return json({success:false,message:"Tsy nisy fanovana voatahiry."},409);
   return json({success:true,message:notification?"Voatahiry ny fanovana ary nalefa tamin'ny Mpanjifa ny fampahafantarana mifanaraka amin'izany.":"Voatahiry ny fanovana. Tsy nisy fanovana vaovao ka tsy nandefa fampahafantarana indray."});
  }catch(error){console.error("ADMIN_JOB_REQUEST_UPDATE_ERROR:",error);return json({success:false,message:"Nisy olana tamin'ny fanavaozana."},500);}
 }
