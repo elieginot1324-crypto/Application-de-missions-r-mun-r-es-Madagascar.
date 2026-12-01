@@ -141,7 +141,7 @@ async function loadDashboard(){
    workLink.textContent="Hiditra amin’ny fitantanana";
    workLink.href="/admin.html";
   }
-  document.getElementById("balance").textContent=Number(data.wallet.balance_ariary||0).toLocaleString("fr-FR")+" Ar";
+  if(u.role!=="client"&&data.wallet){document.getElementById("balance").textContent=Number(data.wallet.balance_ariary||0).toLocaleString("fr-FR")+" Ar";}
   document.getElementById("role").textContent=u.role==="worker"?"Mpiasa":u.role==="client"?"Mpanjifa":"Administrateur";
   document.getElementById("adminAccess").hidden = u.role !== "admin";
   document.getElementById("email").textContent="Email: "+(u.email||"Tsy napetraka");
