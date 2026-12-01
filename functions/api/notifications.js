@@ -23,7 +23,7 @@ export async function onRequestGet({ request, env }) {
     const notifications = (result.results || []).map(notification => ({
       ...notification,
       message: String(notification.message || "").replace(
-        /Connectez-vous pour consulter les détails\\.?/gi,
+        /Connectez-vous pour consulter les détails\.?/gi,
         "Consultez votre espace client pour découvrir les détails de cette mise à jour et suivre l’évolution de votre projet."
       )
     }));
