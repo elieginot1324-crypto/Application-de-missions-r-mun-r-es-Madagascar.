@@ -33,7 +33,7 @@ export async function onRequestGet({ request, env }) {
              users.role, users.status, wallets.balance_ariary
       FROM sessions
       JOIN users ON users.id = sessions.user_id
-      LEFT JOIN wallets ON wallets.user_id = users.id
+      LEFT JOIN wallets ON wallets.user_id = users.id AND users.role != 'client'
       WHERE sessions.token_hash = ?
         AND sessions.expires_at > ?
       LIMIT 1
@@ -53,9 +53,11 @@ export async function onRequestGet({ request, env }) {
         role: user.role,
         status: user.status
       },
-      wallet: {
-        balance_ariary: Number(user.balance_ariary || 0)
-      }
+      ...(user.role !== "client" ? {
+        wallet: {
+          balance_ariary: Number(user.balance_ariary || 0)
+        }
+      } : {})
     });
   } catch (error) {
     console.error("DASHBOARD_ERROR:", error);
