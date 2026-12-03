@@ -203,6 +203,13 @@
       <button id="refreshWithdrawals" type="button" style="margin-top:14px;background:#087c54;color:#fff;border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer">Havaozy ny lisitra</button>
       <p class="stat-status">Fijerena fotsiny ity lisitra ity. Tsy mbola misy fanekena, fandavana na fanamarihana fa voaloa eto.</p>
     </section>
+    <section class="welcome">
+      <h2>Fangatahana asa sy tetikasa avy amin’ny Mpanjifa</h2>
+      <p class="stat-status">Ny Administrateur no mandinika, mifampiraharaha, mametraka tetibola nifanarahana ary mikarakara ny fandoavana. Tsy avoaka ny mission raha tsy voamarina ny vola.</p>
+      <p id="jobRequestsStatus" class="stat-status">Miandry ny fangatahana...</p>
+      <div id="jobRequestsList" class="menu"></div>
+      <button id="refreshJobRequests" type="button" style="margin-top:14px;background:#087c54;color:#fff;border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer">Havaozy ny fangatahana</button>
+    </section>
     <section class="menu">
       <article class="item">
         <h2>Famintinana</h2>
@@ -378,7 +385,60 @@ async function loadAdminNotifications(){
     status.textContent = error.message || "Tsy afaka naka fampandrenesana.";
   }
 }
+
 loadAdminNotifications();
+
+async function loadAdminJobRequests(){
+ const status=document.getElementById("jobRequestsStatus"),list=document.getElementById("jobRequestsList");
+ status.textContent="Eo am-pakana...";
+ try{
+  const response=await fetch("/api/admin/job-requests",{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka fangatahana.");
+  const items=result.requests||[];
+  status.textContent=items.length?items.length+" fangatahana":"Tsy mbola misy fangatahana.";
+  list.replaceChildren();
+  const labels={received:"Voaray",in_discussion:"Eo am-piresahana",proposal_sent:"Tolo-kevitra nalefa",accepted:"Neken’ny Mpanjifa",declined:"Nolavina",converted:"Efa nomanina ho mission"};
+  for(const item of items){
+   const card=document.createElement("article");card.className="item";
+   const title=document.createElement("h2");title.textContent=item.title||"Fangatahana asa";
+   const detail=document.createElement("p");detail.textContent="Mpanjifa: "+(item.client_name||"")+" · "+(item.client_phone||"")+" · Tetibola kasaina: "+Number(item.proposed_budget_ariary||0).toLocaleString("fr-FR")+" Ar · Sata: "+(labels[item.status]||item.status);
+   const description=document.createElement("p");description.textContent=item.description||"";
+   const note=document.createElement("textarea");note.maxLength=1000;note.placeholder="Fanamarihana ho an’ny Mpanjifa";note.value=item.admin_note||"";
+   card.append(title,detail,description,note);
+   if(item.status==="received"){
+    card.append(makeJobButton("Atomboka ny fifampiresahana",()=>actOnJobRequest(item.id,"in_discussion",note.value)));
+   }else if(item.status==="in_discussion"){
+    const budget=document.createElement("input");budget.type="number";budget.min="1000";budget.max="100000000";budget.step="1";budget.placeholder="Tetibola nifanarahana (Ar)";card.append(budget);
+    card.append(makeJobButton("Alefa ny tolo-kevitra",()=>actOnJobRequest(item.id,"proposal_sent",note.value,Number(budget.value))));
+    card.append(makeJobButton("Lavina",()=>actOnJobRequest(item.id,"declined",note.value),"#a63a35"));
+   }else if(item.status==="proposal_sent"){
+    card.append(makeJobButton("Lavina",()=>actOnJobRequest(item.id,"declined",note.value),"#a63a35"));
+   }else if(item.status==="accepted"){
+    const workers=document.createElement("input");workers.type="number";workers.min="1";workers.max="1000";workers.step="1";workers.value="1";workers.placeholder="Isan’ny Mpiasa";card.append(workers);
+    card.append(makeJobButton("Manomana mission miandry fanamarinana",()=>actOnJobRequest(item.id,"convert",note.value,Number(item.agreed_budget_ariary),Number(workers.value))));
+   }
+   list.append(card);
+  }
+ }catch(e){status.textContent=e.message||"Tsy afaka naka ireo fangatahana.";}
+}
+function makeJobButton(label,callback,color){
+ const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="margin:8px 6px 0 0;background:"+(color||"#087c54")+";color:#fff;border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer";b.addEventListener("click",callback);return b;
+}
+async function actOnJobRequest(id,action,note,budget,workers){
+ if(action==="convert"&&!confirm("Hamorona mission miandry fanamarinana ve? Tsy havoaka amin’ny Mpiasa izany."))return;
+ const body={request_id:id,action,admin_note:note};
+ if(action==="proposal_sent")body.agreed_budget_ariary=budget;
+ if(action==="convert"){body.budget_ariary=budget;body.workers_needed=workers;}
+ try{
+  const response=await fetch("/api/admin/job-requests",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy tontosa.");
+  await loadAdminJobRequests();
+ }catch(e){alert(e.message);}
+}
+document.getElementById("refreshJobRequests").addEventListener("click",loadAdminJobRequests);
+loadAdminJobRequests();
+
 
 async function loadPendingMissions() {
   const status = document.getElementById("pendingMissionStatus");
