@@ -115,7 +115,7 @@ async function load() {
   currentUser = profile.user;
   $("welcome").textContent = "Tongasoa, "+currentUser.full_name;
   if(currentUser.role==="client") {
-   $("intro").textContent="Afaka mamorona iraka ianao ary mijery ny asa nalefan'ny Mpiasa.";
+   $("intro").textContent="Afaka mandefa fangatahana asa amin'ny Administrateur ianao ary mifandray aminy eto.";
    $("clientCreate").classList.remove("hidden");
    await loadClientRequests();
    await loadClientMessages();
