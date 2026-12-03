@@ -146,7 +146,12 @@ $("jobRequestForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;button.classList.remove("is-loading");button.textContent="Alefa hojerena";}
 });
 async function loadClientRequests(){
- try{const r=await api("/api/job-requests");const items=r.requests||[];$("clientRequestList").innerHTML=items.length?items.map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="money">'+money(x.proposed_budget_ariary)+'</p>'+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':'')+'</article>').join(""):"<p>Tsy mbola misy fangatahana.</p>";}catch(e){$("clientRequestList").textContent=e.message;}
+ try{const r=await api("/api/job-requests");const items=r.requests||[];$("clientRequestList").innerHTML=items.length?items.map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="money">'+money(x.proposed_budget_ariary)+'</p>'+(x.agreed_budget_ariary?'<p>Tetibola nifanarahana: '+money(x.agreed_budget_ariary)+'</p>':'')+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':'')+(x.status==="proposal_sent"?'<button onclick="respondToProposal('+Number(x.id)+',&quot;accept_proposal&quot;)">Manaiky ny tolo-kevitra</button><button class="danger" onclick="respondToProposal('+Number(x.id)+',&quot;decline_proposal&quot;)">Mandà ny tolo-kevitra</button>':'')+'</article>').join(""):"<p>Tsy mbola misy fangatahana.</p>";}catch(e){$("clientRequestList").textContent=e.message;}
+}
+async function respondToProposal(id,action){
+ const label=action==="accept_proposal"?"hanaiky":"handà";
+ if(!confirm("Azonao antoka ve fa "+label+" ny tolo-kevitra?"))return;
+ try{const r=await api("/api/job-requests",{method:"POST",body:JSON.stringify({request_id:id,action})});$("createStatus").textContent=r.message;await loadClientRequests();}catch(e){alert(e.message);}
 }
 async function loadClientMessages(){
  try{const r=await api("/api/messages");const items=r.messages||[];$("clientMessages").innerHTML=items.length?items.map(m=>'<article class="card"><b>'+(m.sender_role==="admin"?"Administrateur":"Ianao")+'</b><p>'+esc(m.message)+'</p></article>').join(""):"<p>Tsy mbola misy hafatra.</p>";}catch(e){$("clientMessages").textContent=e.message;}
