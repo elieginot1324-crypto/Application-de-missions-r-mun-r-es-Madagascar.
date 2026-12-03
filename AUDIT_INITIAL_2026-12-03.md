@@ -117,3 +117,11 @@ Audit statique des fichiers accessibles via GitHub; pas d'exécution locale comp
 - Nohitsiana ny fanamarinana endrika daty `YYYY-MM-DD` amin'ny fangatahana Client; tsy tokony holavina intsony ny daty ara-dalàna noho ny escaping diso.
 - Naverina novakiana tao GitHub ireo rakitra roa ary voamarina fa regex tokana no ao amin'ny source.
 - Ity dia fanamarinana static/read-back ihany. Tsy mbola nisy JavaScript runtime test, Preview deployment, na D1 execution.
+
+
+### Fanazavana manan-danja momba ny migration sy ny Production
+- Ny `0006_client_job_requests.sql` ao amin'ny integration dia mamorona ny tabilao `job_requests` raha tsy mbola misy azy. Tsy manampy ny `missions.job_request_id` izy.
+- Ny Preview D1 dia efa nasehon'ny valin'ny SQL nomen'ny mpampiasa fa manana `job_requests`, `client_admin_messages`, ary `missions.job_request_id`.
+- Tsy mbola voamarina ny schema Production. Noho izany dia tsy nampidirina an-jambany tao amin'ny migration 0006 ny `ALTER TABLE missions ADD COLUMN job_request_id`, satria mety hianjera raha efa misy ilay tsanganana.
+- Ny API conversion dia manamarina ny fisian'ny `missions.job_request_id` alohan'ny hanovana fangatahana ho mission. Raha tsy hita dia miverina HTTP 409 ary tsy manova angona.
+- Midika izany fa azo andramana misaraka ny fandefasana fangatahana sy ny fifampiraharahana raha misy ny tabilao `job_requests`; fa ny conversion ho mission dia mbola miankina amin'ny fanamarinana sy fanomanana schema manokana ho an'ny Production.
