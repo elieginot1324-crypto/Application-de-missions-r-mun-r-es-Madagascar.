@@ -125,3 +125,12 @@ Audit statique des fichiers accessibles via GitHub; pas d'exécution locale comp
 - Tsy mbola voamarina ny schema Production. Noho izany dia tsy nampidirina an-jambany tao amin'ny migration 0006 ny `ALTER TABLE missions ADD COLUMN job_request_id`, satria mety hianjera raha efa misy ilay tsanganana.
 - Ny API conversion dia manamarina ny fisian'ny `missions.job_request_id` alohan'ny hanovana fangatahana ho mission. Raha tsy hita dia miverina HTTP 409 ary tsy manova angona.
 - Midika izany fa azo andramana misaraka ny fandefasana fangatahana sy ny fifampiraharahana raha misy ny tabilao `job_requests`; fa ny conversion ho mission dia mbola miankina amin'ny fanamarinana sy fanomanana schema manokana ho an'ny Production.
+
+
+### Fanitsiana fanampiny momba ny fitsipika Client → Admin
+- Voasakana ao amin'ny `functions/api/missions.js` ny Client tsy hijery mivantana ny lisitry ny mission ary tsy hamorona mission mivantana amin'ny API. Ny Worker ihany no mahazo mijery mission misokatra; ny Client dia mampiasa `/api/job-requests`.
+- Voasakana ao amin'ny `functions/api/submissions.js` ny Client tsy hijery ny asa nalefan'ny Worker na hanao review mivantana. Ny Worker ihany no mahazo mijery ny submissions-ny.
+- Naverina nampidirina ao amin'ny integration ny `functions/api/admin/submissions.js` sy ny tontonana mifanaraka aminy ao amin'ny `admin.html`, mba ny Administrateur no hanaiky, hangataka fanitsiana, na handà ny asa. Nohamafisina ao amin'ny API fa mila Admin mavitrika sy `security_status='clear'`.
+- Nohavaozina ny hafatra ho an'ny Worker: ny Administrateur MDG Earn no manamarina ny asa, fa tsy ny Client.
+- Tsy midika ho fandoavana ho azy ny fanekena submission; mbola tsy misy rafitra escrow/ledger manamarina sy manatanteraka ny famindrana valisoa.
+- Fanamarinana natao: read-back GitHub ny rakitra novaina sy ny fisian'ny endpoint/panel. Tsy mbola runtime test na deployment.
