@@ -51,7 +51,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const user = await getUser(request, env);
-    if (!user || user.status !== "active") return json({ success:false, message:"Midira amin'ny kaonty voamarina aloha." }, 401);
+    if (!user || user.status !== "active" || user.security_status !== "clear") return json({ success:false, message:"Midira amin'ny kaonty mavitrika sy voamarina aloha." }, 401);
     if (user.role !== "client") return json({ success:false, message:"Ny Mpanjifa ihany no afaka mamorona iraka." }, 403);
     const data = await request.json();
     const title = String(data.title || "").trim();
