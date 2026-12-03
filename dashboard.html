@@ -108,15 +108,7 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <article class="card"><h2>Iraka sy asa</h2><p>Jereo ny iraka misokatra na mamoròna iraka vaovao arakaraka ny karazana kaontinao.</p><p style="margin-top:12px"><a href="/missions.html" style="display:inline-block;background:#087c54;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny iraka</a></p></article>
 <article class="card"><h2>Fandefasana asa</h2><p>Ho hita eto ny asa nalefanao sy ny valin'ny fanamarinana azy.</p></article>
 <article class="card" style="grid-column:1/-1"><h2>Fampandrenesana</h2><p id="notificationStatus" class="muted">Eo am-pakana...</p><ul id="notificationList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul></article>
-<article class="card" id="clientMessages" style="grid-column:1/-1" hidden>
-<h2>Hafatra amin'ny Administrateur</h2>
-<p class="muted">Afaka mandefa hafatra sy manontany momba ny fangatahana asanao eto ianao. Ny Administrateur ihany no afaka mamaly.</p>
-<div id="clientMessageStatus" class="muted" role="status" style="margin:12px 0"></div>
-<div id="clientMessageList" style="display:grid;gap:9px;max-height:360px;overflow:auto;padding:8px 0"></div>
-<label for="clientMessageInput" style="display:block;font-weight:700;margin:10px 0 6px">Hafatra</label>
-<textarea id="clientMessageInput" maxlength="3000" rows="3" style="width:100%;padding:11px;border:1px solid #cbd9d0;border-radius:9px;font:inherit"></textarea>
-<button type="button" id="sendClientMessage" style="margin-top:8px;background:#087c54;color:#fff;padding:11px 16px;border:0;border-radius:9px;font-weight:700">Alefa</button>
-</article>
+
 <article class="card"><h2>Fanampiana</h2><p>Raha misy olana amin'ny kaontinao dia ampiasao ny pejy fifandraisana.</p></article>
 <article class="card" id="adminAccess" hidden><h2>Fitantanana lehibe</h2><p>Midira amin'ny toerana manokana hitantanana ny MADAGASCAR EARN.</p><p style="margin-top:12px"><a href="/admin.html" style="display:inline-block;background:#07583d;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny fitantanana</a></p></article>
 </div>
@@ -136,8 +128,6 @@ async function loadDashboard(){
   document.getElementById("balance").textContent=Number(data.wallet.balance_ariary||0).toLocaleString("fr-FR")+" Ar";
   document.getElementById("role").textContent=u.role==="worker"?"Mpiasa":u.role==="client"?"Mpanjifa":"Administrateur";
   document.getElementById("adminAccess").hidden = u.role !== "admin";
-  document.getElementById("clientMessages").hidden = u.role !== "client";
-  if (u.role === "client") loadClientMessages();
   document.getElementById("email").textContent="Email: "+(u.email||"Tsy napetraka");
   document.getElementById("phone").textContent="Finday: "+(u.phone||"Tsy napetraka");
   loading.hidden=true;content.hidden=false;
@@ -170,37 +160,6 @@ async function loadNotifications(){
   }
  }catch(e){status.textContent=e.message||"Tsy afaka naka fampandrenesana.";}
 }
-
-async function loadClientMessages(){
- const status=document.getElementById("clientMessageStatus"),list=document.getElementById("clientMessageList");
- try{
-  const r=await fetch("/api/messages",{credentials:"same-origin",cache:"no-store"}),d=await r.json();
-  if(!r.ok||!d.success)throw new Error(d.message||"Tsy afaka naka ny hafatra.");
-  list.replaceChildren();
-  const items=d.messages||[];
-  status.textContent=items.length?items.length+" hafatra":"Mbola tsy misy hafatra. Afaka manoratra amin'ny Administrateur ianao.";
-  for(const item of items){
-   const box=document.createElement("div");
-   box.style.cssText="padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;background:"+(item.sender_role==="client"?"#e8f5ed":"#f0f2f1")+";justify-self:"+(item.sender_role==="client"?"end":"start");
-   const who=document.createElement("strong");who.textContent=item.sender_role==="client"?"Ianao":"Administrateur";
-   const body=document.createElement("div");body.textContent=item.message;
-   const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at.replace(" ","T")+"Z").toLocaleString("fr-FR"):"";date.style.color="#687970";
-   box.append(who,body,date);list.append(box);
-  }
-  list.scrollTop=list.scrollHeight;
- }catch(e){status.textContent=e.message||"Tsy afaka naka ny hafatra.";}
-}
-document.getElementById("sendClientMessage").addEventListener("click",async()=>{
- const input=document.getElementById("clientMessageInput"),button=document.getElementById("sendClientMessage"),message=input.value.trim();
- if(!message)return;
- button.disabled=true;button.textContent="Alefa...";
- try{
-  const r=await fetch("/api/messages",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({message})});
-  const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"Tsy voaray ny hafatra.");
-  input.value="";await loadClientMessages();
- }catch(e){document.getElementById("clientMessageStatus").textContent=e.message;}
- finally{button.disabled=false;button.textContent="Alefa";}
-});
 
 document.getElementById("logout").addEventListener("click",async()=>{
  const b=document.getElementById("logout");b.disabled=true;b.classList.add("is-loading");b.textContent="Mivoaka...";
