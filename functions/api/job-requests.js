@@ -22,7 +22,15 @@ export async function onRequestPost({request,env}){
  try{
   const u=await getUser(request,env);if(!u||u.status!=="active"||u.security_status!=="clear")return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
   if(u.role!=="client")return json({success:false,message:"Ny Mpanjifa ihany no afaka mandefa fangatahana."},403);
-  const d=await request.json(),title=String(d.title||"").trim(),category=String(d.category||"").trim().slice(0,60)||null,description=String(d.description||"").trim(),budget=Number(d.proposed_budget_ariary),deadline=String(d.deadline_date||"").trim()||null;
+  const d=await request.json();
+  if(d.action==="accept_proposal"||d.action==="decline_proposal"){
+   const id=Number(d.request_id),next=d.action==="accept_proposal"?"accepted":"declined";
+   if(!Number.isSafeInteger(id)||id<1)return json({success:false,message:"Laharana fangatahana tsy mety."},400);
+   const r=await env.DB.prepare("UPDATE job_requests SET status=?,updated_at=datetime('now') WHERE id=? AND client_id=? AND status='proposal_sent'").bind(next,id,u.id).run();
+   if(!r.meta?.changes)return json({success:false,message:"Tsy misy tolo-kevitra miandry fanekena amin'ity fangatahana ity."},409);
+   return json({success:true,message:next==="accepted"?"Nekenao ny tolo-kevitra. Homanin'ny Administrateur ny mission.":"Nolavinao ny tolo-kevitra."});
+  }
+  const title=String(d.title||"").trim(),category=String(d.category||"").trim().slice(0,60)||null,description=String(d.description||"").trim(),budget=Number(d.proposed_budget_ariary),deadline=String(d.deadline_date||"").trim()||null;
   if(title.length<5||title.length>120)return json({success:false,message:"Ny lohateny dia tokony ho 5–120 tarehintsoratra."},400);
   if(description.length<20||description.length>5000)return json({success:false,message:"Ny fanazavana dia tokony ho 20–5 000 tarehintsoratra."},400);
   if(!Number.isSafeInteger(budget)||budget<1000||budget>100000000)return json({success:false,message:"Tsy mety ny tetibola Ariary."},400);
