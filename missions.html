@@ -92,6 +92,15 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <button type="submit">Alefa hojerena</button>
 </form><div id="createStatus" class="status"></div>
 </section>
+<section id="clientDiscussion" class="panel hidden">
+<h2>Fifampiresahana amin'ny Administrateur</h2>
+<p class="muted">Eto ambany no ifampiresahana momba ny asa natolotrao: fanontaniana, fanazavana, fifanarahana amin'ny asa sy tetibola. Afaka mifampiraharaha ianareo alohan'ny hamoahana ilay asa amin'ny Mpiasa.</p>
+<div id="clientMessageStatus" class="status" role="status">Eo am-pakana ny resaka...</div>
+<div id="clientMessageList" style="display:grid;gap:9px;max-height:380px;overflow:auto;padding:8px 0"></div>
+<label for="clientMessageInput">Hafatra ho an'ny Administrateur</label>
+<textarea id="clientMessageInput" maxlength="3000" rows="3" placeholder="Soraty eto ny fanontaniana na soso-kevitrao..."></textarea>
+<button type="button" id="sendClientMessage">Handefa hafatra</button>
+</section>
 <section id="workerMissions" class="panel hidden"><h2>Iraka misokatra</h2><div id="missionList" class="grid"></div></section>
 <section id="mySubmissions" class="panel hidden"><h2>Asa nalefako</h2><div id="mySubmissionList" class="grid"></div></section>
 <section id="clientSubmissions" class="panel hidden"><h2>Asa nalefan'ny Mpiasa</h2><p class="muted">Azonao ekena ny asa vita, averina amin'ny Mpiasa hanitsiany, na lavina. Tsy hafindra ny valisoa raha tsy voamarina ny famatsiam-bola. Ny fankatoavana sy ny famindrana vola dia hatao rehefa vita ny rafitra fiarovana ny famatsiam-bola.</p><div id="clientSubmissionList" class="grid"></div></section>
@@ -118,6 +127,8 @@ async function load() {
    $("clientCreate").classList.remove("hidden");
    $("clientSubmissions").classList.remove("hidden");
    await loadClientSubmissions();
+    $("clientDiscussion").classList.remove("hidden");
+    await loadClientMessages();
   } else if(currentUser.role==="worker") {
    $("intro").textContent="Jereo ny iraka misokatra, fidio izay mifanaraka aminao, ary alefaso ny asa vita.";
    $("workerMissions").classList.remove("hidden");
@@ -145,6 +156,32 @@ $("missionForm").addEventListener("submit",async event=>{
  } catch(error){$("createStatus").textContent=error.message;}
  finally{button.disabled=false;button.classList.remove("is-loading");button.textContent="Alefa hojerena";}
 });
+
+async function loadClientMessages(){
+ const status=$("clientMessageStatus"),list=$("clientMessageList");
+ try{
+  const d=await api("/api/messages");list.replaceChildren();
+  const items=d.messages||[];status.textContent=items.length?items.length+" hafatra ao amin'ny resaka":"Mbola tsy misy hafatra. Afaka manomboka fifampiresahana ianao.";
+  for(const item of items){
+   const box=document.createElement("div");
+   box.style.cssText="padding:11px 13px;border-radius:11px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;background:"+(item.sender_role==="client"?"#e8f5ed":"#f0f2f1")+";justify-self:"+(item.sender_role==="client"?"end":"start");
+   const who=document.createElement("strong");who.textContent=item.sender_role==="client"?"Ianao":"Administrateur";
+   const body=document.createElement("div");body.textContent=item.message;
+   const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at.replace(" ","T")+"Z").toLocaleString("fr-FR"):"";date.style.color="#687970";
+   box.append(who,body,date);list.append(box);
+  }
+  list.scrollTop=list.scrollHeight;
+ }catch(e){status.textContent=e.message||"Tsy afaka naka ny hafatra.";}
+}
+$("sendClientMessage").addEventListener("click",async()=>{
+ const input=$("clientMessageInput"),button=$("sendClientMessage"),message=input.value.trim();
+ if(!message)return;
+ button.disabled=true;button.textContent="Miandry...";
+ try{await api("/api/messages",{method:"POST",body:JSON.stringify({message})});input.value="";await loadClientMessages();}
+ catch(e){$("clientMessageStatus").textContent=e.message;}
+ finally{button.disabled=false;button.textContent="Handefa hafatra";}
+});
+
 async function loadMissions(){
  try{
   const result=await api("/api/missions");
