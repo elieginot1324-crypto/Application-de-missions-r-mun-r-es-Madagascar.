@@ -1,7 +1,7 @@
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}
 async function hashToken(token){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function getUser(request,env){
- const m=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!m)return null;
+ const m=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!m)return null;
  return env.DB.prepare("SELECT users.id,users.role,users.status,users.security_status FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? LIMIT 1").bind(await hashToken(m[1]),new Date().toISOString()).first();
 }
 export async function onRequestGet({request,env}){
@@ -26,7 +26,7 @@ export async function onRequestPost({request,env}){
   if(title.length<5||title.length>120)return json({success:false,message:"Ny lohateny dia tokony ho 5–120 tarehintsoratra."},400);
   if(description.length<20||description.length>5000)return json({success:false,message:"Ny fanazavana dia tokony ho 20–5 000 tarehintsoratra."},400);
   if(!Number.isSafeInteger(budget)||budget<1000||budget>100000000)return json({success:false,message:"Tsy mety ny tetibola Ariary."},400);
-  if(deadline&&!/^\\d{4}-\\d{2}-\\d{2}$/.test(deadline))return json({success:false,message:"Tsy mety ny daty farany."},400);
+  if(deadline&&!/^\d{4}-\d{2}-\d{2}$/.test(deadline))return json({success:false,message:"Tsy mety ny daty farany."},400);
   const r=await env.DB.prepare("INSERT INTO job_requests(client_id,title,category,description,proposed_budget_ariary,deadline_date,status,created_at,updated_at) VALUES(?,?,?,?,?,?,'received',datetime('now'),datetime('now'))").bind(u.id,title,category,description,budget,deadline).run();
   return json({success:true,request_id:r.meta?.last_row_id??null,message:"Voaray ny fangatahanao. Hifandray aminao eto ny Administrateur."},201);
  }catch(e){console.error("JOB_REQUESTS_CREATE",e);return json({success:false,message:"Tsy tontosa ny fandefasana fangatahana."},500);}
