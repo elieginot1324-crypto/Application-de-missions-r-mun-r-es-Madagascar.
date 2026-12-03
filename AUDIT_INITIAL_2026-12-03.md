@@ -90,3 +90,23 @@ Le propriétaire a confirmé dans Preview: job_requests, client_admin_messages, 
 
 ## Limites de cet audit
 Audit statique des fichiers accessibles via GitHub; pas d'exécution locale complète, pas d'accès direct à la configuration Pages/D1, et pas de test runtime authentifié. Les constats ci-dessus sont des anomalies visibles dans le code, pas une preuve que chacune a déjà causé un incident en production.
+
+
+## Fanavaozana 2026-12-03 — fanitsiana ao amin'ny sampana integration
+
+### Vita ao amin'ny sampana ihany (mbola tsy production)
+- Nampiana ny fanamarinana `security_status === "clear"` amin'ny POST `missions` sy `submissions`.
+- Nofehezina ho an'ny Worker ihany ny angona solde sy tantaran'ny Wallet ao amin'ny `dashboard.html` sy `functions/api/dashboard.js`; tsy averin'ny API ho an'ny Client intsony izany.
+- Nampidirina ny API `/api/job-requests` sy `/api/admin/job-requests` miaraka amin'ny fanamarinana session, role, status ary security status.
+- Nohamafisina ny fiovan'ny satan'ny fangatahana: `received -> in_discussion -> proposal_sent -> accepted`; misy fandavana amin'ny dingana mifanaraka aminy. Tsy ekena ny tolo-kevitra raha tsy misy tetibola nifanarahana manan-kery.
+- Ny conversion ho mission dia mitaky tetibola mitovy tanteraka amin'ny tetibola nifanarahana ary mamorona mission `pending` ihany. Tsy avoaka ho an'ny Worker izany. Voasakana koa ny conversion raha tsy hita ao amin'ny schema ny `missions.job_request_id`.
+- Nohavaozina ny pejy `missions.html`: tsy afaka mamorona mission mivantana intsony ny Client; mandefa fangatahana asa/tetikasa amin'ny Administrateur izy.
+- Nampiana tontonana ao amin'ny `admin.html` handinihana fangatahana, hanombohana fifampiresahana, handefasana tolo-kevitra, handavana, ary hanomanana mission miandry fanamarinana.
+- Nampiana migration additive `0006_client_job_requests.sql` mampiasa `CREATE TABLE IF NOT EXISTS`; tsy novaina na nofafana ny angona efa misy.
+
+### Mbola tsy voavaha / tsy azo lazaina fa voasedra
+- Tsy mbola misy rafitra mifandray manamarina fa tena voaray ny vola avy amin'ny Client. Noho izany dia mbola voasakana ao amin'ny `functions/api/admin/missions.js` ny famoahana mission (HTTP 409). Aza esorina io sakana io raha tsy misy porofo ara-bola sy rafitra escrow/ledger azo antoka.
+- Tsy mbola voamarina ny fisian'ny `missions.job_request_id` sy ny schema rehetra ao amin'ny Production D1. Ny API dia manakana conversion raha tsy hita io tsanganana io.
+- Tsy mbola voamarina ny D1 binding ao amin'ny runtime Cloudflare; ny olana `hasDBBinding:false` dia mbola misaraka amin'ireo fanovana kaody ireo.
+- Tsy mbola nisy runtime test na D1 migration natao. Ireo fanovana ireo dia novakiana indray tao GitHub ihany; mbola mila Preview deployment sy fitsapana rehefa azo antoka ny binding.
+- Tsy nisy fanovana natao tamin'ny Production branch na Production D1.
