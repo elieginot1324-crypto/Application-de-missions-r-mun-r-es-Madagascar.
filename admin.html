@@ -184,6 +184,21 @@
       <p id="adminNotificationStatus" class="stat-status"><span class="me-loading"><span class="me-spinner" aria-hidden="true"></span>Miandry ny angona...</span></p>
       <ul id="adminNotificationList" style="padding-left:22px;line-height:1.6"></ul>
     </section>
+<section class="welcome">
+<h2>Hafatra avy amin'ny Mpanjifa</h2>
+<p class="stat-status">Afaka mamaly mivantana ny Mpanjifa eto ny Administrateur. Tsy afaka mifandray mivantana amin'ny Mpiasa ny Mpanjifa.</p>
+<div style="display:grid;grid-template-columns:minmax(220px,0.8fr) minmax(280px,1.5fr);gap:14px">
+ <div><p id="messageThreadsStatus" class="stat-status">Eo am-pakana ny resaka...</p><div id="messageThreads" style="display:grid;gap:8px"></div></div>
+ <div style="border:1px solid #e0e9e4;border-radius:12px;padding:14px;min-width:0">
+  <h3 id="messageConversationTitle">Safidio ny Mpanjifa</h3>
+  <div id="adminMessageList" style="display:grid;gap:9px;max-height:360px;overflow:auto;padding:8px 0"></div>
+  <label for="adminMessageInput">Valin'ny Administrateur</label>
+  <textarea id="adminMessageInput" rows="3" maxlength="3000" style="width:100%;padding:11px;border:1px solid #cbd9d0;border-radius:9px;font:inherit" disabled></textarea>
+  <button type="button" id="sendAdminMessage" disabled>Handefa valiny</button>
+  <p id="adminMessageStatus" class="stat-status" role="status"></p>
+ </div>
+</div>
+</section>
     <section class="welcome">
       <h2>Iraka miandry fanamarinana</h2>
       <p>Jereo aloha ny antsipiriany. Avoahy ihany ny iraka rehefa voamarina ivelan'ny rafitra fa voaray ny famatsiam-bola.</p>
@@ -329,6 +344,58 @@ async function loadAdminNotifications(){
   }
 }
 loadAdminNotifications();
+
+
+let activeMessageClientId=null;
+async function loadMessageThreads(){
+ const status=document.getElementById("messageThreadsStatus"),list=document.getElementById("messageThreads");
+ try{
+  const r=await fetch("/api/messages",{credentials:"same-origin",cache:"no-store"}),d=await r.json();
+  if(!r.ok||!d.success)throw new Error(d.message||"Tsy afaka naka ny resaka.");
+  const threads=d.conversations||[];list.replaceChildren();
+  status.textContent=threads.length?threads.length+" resaka":"Mbola tsy misy hafatra avy amin'ny Mpanjifa.";
+  for(const t of threads){
+   const b=document.createElement("button");b.type="button";b.style.cssText="text-align:left;padding:11px;border:1px solid #dce7e0;border-radius:9px;background:"+(Number(t.client_id)===activeMessageClientId?"#e5f4eb":"#fff")+";color:#18352b;cursor:pointer";
+   const name=document.createElement("strong");name.textContent=t.client_name||("Mpanjifa #"+t.client_id);
+   const preview=document.createElement("div");preview.textContent=t.last_message||"";preview.style.cssText="font-size:12px;color:#687970;margin-top:4px;overflow-wrap:anywhere";
+   const unread=document.createElement("small");unread.textContent=Number(t.unread_count)>0?Number(t.unread_count)+" hafatra vaovao":"";
+   b.append(name,preview,unread);b.addEventListener("click",()=>openAdminConversation(Number(t.client_id),t.client_name));list.append(b);
+  }
+ }catch(e){status.textContent=e.message||"Tsy afaka naka ny resaka.";}
+}
+async function openAdminConversation(clientId,name){
+ activeMessageClientId=clientId;
+ document.getElementById("messageConversationTitle").textContent=name||("Mpanjifa #"+clientId);
+ document.getElementById("adminMessageInput").disabled=false;
+ document.getElementById("sendAdminMessage").disabled=false;
+ const status=document.getElementById("adminMessageStatus"),list=document.getElementById("adminMessageList");
+ try{
+  const r=await fetch("/api/messages?client_id="+encodeURIComponent(clientId),{credentials:"same-origin",cache:"no-store"}),d=await r.json();
+  if(!r.ok||!d.success)throw new Error(d.message||"Tsy afaka naka ny hafatra.");
+  list.replaceChildren();
+  for(const m of d.messages||[]){
+   const box=document.createElement("div");box.style.cssText="padding:10px 12px;border-radius:10px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;background:"+(m.sender_role==="admin"?"#e8f5ed":"#f0f2f1")+";justify-self:"+(m.sender_role==="admin"?"end":"start");
+   const who=document.createElement("strong");who.textContent=m.sender_role==="admin"?"Administrateur":"Mpanjifa";
+   const body=document.createElement("div");body.textContent=m.message;
+   const date=document.createElement("small");date.textContent=m.created_at?new Date(m.created_at.replace(" ","T")+"Z").toLocaleString("fr-FR"):"";date.style.color="#687970";
+   box.append(who,body,date);list.append(box);
+  }
+  list.scrollTop=list.scrollHeight;status.textContent="Resaka misokatra.";
+  await loadMessageThreads();
+ }catch(e){status.textContent=e.message||"Tsy afaka naka ny hafatra.";}
+}
+document.getElementById("sendAdminMessage").addEventListener("click",async()=>{
+ const input=document.getElementById("adminMessageInput"),button=document.getElementById("sendAdminMessage"),message=input.value.trim();
+ if(!activeMessageClientId||!message)return;
+ button.disabled=true;button.textContent="Miandry...";
+ try{
+  const r=await fetch("/api/messages",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:activeMessageClientId,message})});
+  const d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"Tsy voatahiry ny valiny.");
+  input.value="";await openAdminConversation(activeMessageClientId,document.getElementById("messageConversationTitle").textContent);
+ }catch(e){document.getElementById("adminMessageStatus").textContent=e.message;}
+ finally{button.disabled=!activeMessageClientId;button.textContent="Handefa valiny";}
+});
+loadMessageThreads();
 
 async function loadPendingMissions() {
   const status = document.getElementById("pendingMissionStatus");
