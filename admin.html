@@ -476,7 +476,7 @@ async function reviewAdminSubmission(id,decision,button){
     const response=await fetch("/api/admin/submissions",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({submission_id:id,decision,note})});
     const result=await response.json();
     if(!response.ok||!result.success)throw new Error(result.message||"Tsy tontosa.");
-    status=document.getElementById("adminSubmissionsStatus");status.textContent=result.message;
+    document.getElementById("adminSubmissionsStatus").textContent=result.message;
     await loadAdminSubmissions();
     if(typeof loadAdminNotifications==="function")loadAdminNotifications();
   }catch(error){document.getElementById("adminSubmissionsStatus").textContent=error.message;}
