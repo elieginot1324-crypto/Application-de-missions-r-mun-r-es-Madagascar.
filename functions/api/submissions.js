@@ -23,22 +23,15 @@ export async function onRequestGet({ request, env }) {
     const user = await getUser(request, env);
     if (!user || user.status !== "active" || user.security_status !== "clear") return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
     let result;
-    if (user.role === "worker") {
-      result = await env.DB.prepare(`
-        SELECT s.id, s.mission_id, s.details, s.proof_url, s.status, s.submitted_at,
-               m.title AS mission_title, m.budget_ariary, m.workers_needed
-        FROM submissions s JOIN missions m ON m.id = s.mission_id
-        WHERE s.worker_id = ? ORDER BY s.submitted_at DESC LIMIT 100
-      `).bind(user.id).all();
-    } else if (user.role === "client") {
-      result = await env.DB.prepare(`
-        SELECT s.id, s.mission_id, s.worker_id, s.details, s.proof_url, s.status, s.submitted_at,
-               m.title AS mission_title, u.full_name AS worker_name
-        FROM submissions s JOIN missions m ON m.id = s.mission_id
-        JOIN users u ON u.id = s.worker_id
-        WHERE m.client_id = ? ORDER BY s.submitted_at DESC LIMIT 200
-      `).bind(user.id).all();
-    } else return json({success:false,message:"Tsy natao ho an'ity kaonty ity."},403);
+    if (user.role !== "worker") {
+      return json({success:false,message:"Ny Mpiasa ihany no mahazo mijery ny asa nalefany. Ny Administrateur no mitantana ny fanamarinana."},403);
+    }
+    result = await env.DB.prepare(`
+      SELECT s.id, s.mission_id, s.details, s.proof_url, s.status, s.submitted_at,
+             m.title AS mission_title, m.budget_ariary, m.workers_needed
+      FROM submissions s JOIN missions m ON m.id = s.mission_id
+      WHERE s.worker_id = ? ORDER BY s.submitted_at DESC LIMIT 100
+    `).bind(user.id).all();
     return json({success:true, submissions:result.results || []});
   } catch(error) {
     console.error("SUBMISSIONS_LIST_ERROR:",error);
@@ -81,7 +74,8 @@ export async function onRequestPost({ request, env }) {
       return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Mpanjifa."},201);
     }
     if (action === "review") {
-      if (user.role !== "client") return json({success:false,message:"Ny Mpanjifa tompon'ny iraka ihany no afaka mijery ny asa."},403);
+      return json({success:false,message:"Ny Administrateur MDG Earn ihany no mitantana ny fanamarinana ny asa sy ny Mpiasa."},403);
+      if (user.role !== "client") return json({success:false,message:"Tsy mahazo manao fanamarinana mivantana ny Client."},403);
       const submissionId = Number(data.submission_id);
       const decision = String(data.decision || "");
       if (!Number.isSafeInteger(submissionId) || submissionId < 1 || !["revision","rejected","approved"].includes(decision)) {
