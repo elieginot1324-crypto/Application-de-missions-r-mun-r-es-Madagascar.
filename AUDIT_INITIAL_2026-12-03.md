@@ -110,3 +110,10 @@ Audit statique des fichiers accessibles via GitHub; pas d'exécution locale comp
 - Tsy mbola voamarina ny D1 binding ao amin'ny runtime Cloudflare; ny olana `hasDBBinding:false` dia mbola misaraka amin'ireo fanovana kaody ireo.
 - Tsy mbola nisy runtime test na D1 migration natao. Ireo fanovana ireo dia novakiana indray tao GitHub ihany; mbola mila Preview deployment sy fitsapana rehefa azo antoka ny binding.
 - Tsy nisy fanovana natao tamin'ny Production branch na Production D1.
+
+
+### Fanamarinana fanampiny taorian'ny fanitsiana
+- Nohitsiana ny regex famakiana cookie session tao amin'ny API roa: `/api/job-requests` sy `/api/admin/job-requests`, mba hahafahana mamaky ny `me_session` na dia misy cookie hafa mialoha azy aza.
+- Nohitsiana ny fanamarinana endrika daty `YYYY-MM-DD` amin'ny fangatahana Client; tsy tokony holavina intsony ny daty ara-dalàna noho ny escaping diso.
+- Naverina novakiana tao GitHub ireo rakitra roa ary voamarina fa regex tokana no ao amin'ny source.
+- Ity dia fanamarinana static/read-back ihany. Tsy mbola nisy JavaScript runtime test, Preview deployment, na D1 execution.
