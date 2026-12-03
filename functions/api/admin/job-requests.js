@@ -12,7 +12,7 @@ export async function onRequestPost({request,env}){
   if(action==="convert"){
    const budget=Number(d.budget_ariary),workers=Number(d.workers_needed);
    if(!Number.isSafeInteger(budget)||budget<1000||budget>100000000||!Number.isInteger(workers)||workers<1||workers>1000||budget<workers)return json({success:false,message:"Tsy mety ny tetibola na isan'ny Mpiasa."},400);
-   if(!["accepted","proposal_sent"].includes(current.status))return json({success:false,message:"Ekena na nisy tolo-kevitra nekena aloha vao avadika ho mission."},409);
+   if(current.status!=="accepted")return json({success:false,message:"Ekena na nisy tolo-kevitra nekena aloha vao avadika ho mission."},409);
    const ins=await env.DB.prepare("INSERT INTO missions(client_id,title,description,category,budget_ariary,workers_needed,status,job_request_id) SELECT client_id,title,description,category,?,?,'pending',id FROM job_requests WHERE id=? AND status IN ('accepted','proposal_sent') AND NOT EXISTS(SELECT 1 FROM missions WHERE job_request_id=?)").bind(budget,workers,id,id).run();
    if(!ins.meta?.changes)return json({success:false,message:"Efa novaina ho mission ilay fangatahana na niova ny sata."},409);
    const upd=await env.DB.prepare("UPDATE job_requests SET status='converted',agreed_budget_ariary=?,admin_note=?,updated_at=datetime('now') WHERE id=? AND status IN ('accepted','proposal_sent')").bind(budget,note||null,id).run();
@@ -23,7 +23,7 @@ export async function onRequestPost({request,env}){
    ]);
    return json({success:true,message:"Noforonina ny mission ary miandry fanamarinana Admin alohan'ny hamoahana azy."});
   }
-  const allowed=["in_discussion","proposal_sent","accepted","declined"];
+  const allowed=["in_discussion","proposal_sent","declined"];
   if(!allowed.includes(action))return json({success:false,message:"Tsy fantatra ny hetsika."},400);
   const upd=await env.DB.prepare("UPDATE job_requests SET status=?,admin_note=?,agreed_budget_ariary=CASE WHEN ? IS NOT NULL THEN ? ELSE agreed_budget_ariary END,updated_at=datetime('now') WHERE id=? AND status<>'converted'").bind(action,note||null,d.agreed_budget_ariary==null?null:Number(d.agreed_budget_ariary),d.agreed_budget_ariary==null?null:Number(d.agreed_budget_ariary),id).run();
   if(!upd.meta?.changes)return json({success:false,message:"Tsy azo ovaina intsony ilay fangatahana."},409);
