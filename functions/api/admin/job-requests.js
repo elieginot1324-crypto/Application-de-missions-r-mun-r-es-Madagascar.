@@ -13,14 +13,13 @@ export async function onRequestPost({request,env}){
    const budget=Number(d.budget_ariary),workers=Number(d.workers_needed);
    if(!Number.isSafeInteger(budget)||budget<1000||budget>100000000||!Number.isInteger(workers)||workers<1||workers>1000||budget<workers)return json({success:false,message:"Tsy mety ny tetibola na isan'ny Mpiasa."},400);
    if(current.status!=="accepted")return json({success:false,message:"Ekena na nisy tolo-kevitra nekena aloha vao avadika ho mission."},409);
-   const ins=await env.DB.prepare("INSERT INTO missions(client_id,title,description,category,budget_ariary,workers_needed,status,job_request_id) SELECT client_id,title,description,category,?,?,'pending',id FROM job_requests WHERE id=? AND status='accepted' AND NOT EXISTS(SELECT 1 FROM missions WHERE job_request_id=?)").bind(budget,workers,id,id).run();
-   if(!ins.meta?.changes)return json({success:false,message:"Efa novaina ho mission ilay fangatahana na niova ny sata."},409);
-   const upd=await env.DB.prepare("UPDATE job_requests SET status='converted',agreed_budget_ariary=?,admin_note=?,updated_at=datetime('now') WHERE id=? AND status='accepted'").bind(budget,note||null,id).run();
-   if(!upd.meta?.changes)return json({success:false,message:"Tsy voamarina ny fanovana sata."},409);
-   await env.DB.batch([
-    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,'job_request_converted','job_request',?,?)").bind(admin.id,id,"Mission noforonina. Tetibola: "+budget+" Ar; Mpiasa: "+workers),
-    env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,'Nohavaozina ny fangatahanao',?,0)").bind(current.client_id,"Noforonina ho iraka ny fangatahanao: "+current.title)
+   const results=await env.DB.batch([
+    env.DB.prepare("INSERT INTO missions(client_id,title,description,category,budget_ariary,workers_needed,status,job_request_id) SELECT client_id,title,description,category,?,?,'pending',id FROM job_requests WHERE id=? AND status='accepted' AND NOT EXISTS(SELECT 1 FROM missions WHERE job_request_id=?)").bind(budget,workers,id,id),
+    env.DB.prepare("UPDATE job_requests SET status='converted',agreed_budget_ariary=?,admin_note=?,updated_at=datetime('now') WHERE id=? AND status='accepted' AND EXISTS(SELECT 1 FROM missions WHERE job_request_id=?)").bind(budget,note||null,id,id),
+    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) SELECT ?,'job_request_converted','job_request',?,? WHERE EXISTS(SELECT 1 FROM job_requests WHERE id=? AND status='converted')").bind(admin.id,id,"Mission noforonina. Tetibola: "+budget+" Ar; Mpiasa: "+workers,id),
+    env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) SELECT client_id,'Nohavaozina ny fangatahanao',?,0 FROM job_requests WHERE id=? AND status='converted'").bind("Noforonina ho iraka ny fangatahanao: "+current.title,id)
    ]);
+   if(!results[1]?.meta?.changes)return json({success:false,message:"Tsy voaova ilay fangatahana. Hamarino raha efa niova sata na efa novaina ho mission."},409);
    return json({success:true,message:"Noforonina ny mission ary miandry fanamarinana Admin alohan'ny hamoahana azy."});
   }
   const allowed=["in_discussion","proposal_sent","declined"];
