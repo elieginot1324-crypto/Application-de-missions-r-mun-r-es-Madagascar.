@@ -82,15 +82,16 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <main>
 <section class="panel"><h2 id="welcome">Tongasoa</h2><p class="muted" id="intro">Ampifandraisina amin'ny kaontinao ny asa sy iraka.</p><div class="status" id="pageStatus"><span class="me-loading"><span class="me-spinner" aria-hidden="true"></span>Miandry ny angona...</span></div></section>
 <section id="clientCreate" class="panel hidden">
-<h2>Hamoaka iraka vaovao</h2>
-<p class="muted">Fenoy ny antsipiriany. Hojerena aloha ny iraka ary tsy haseho amin'ny Mpiasa raha tsy voamarina sy voalamina ny famatsiam-bola.</p>
-<form id="missionForm">
-<label for="title">Lohatenin'ny iraka</label><input id="title" required minlength="5" maxlength="120" placeholder="Ohatra: Fanoratana lahatsoratra">
-<label for="category">Sokajy</label><input id="category" maxlength="60" placeholder="Ohatra: Asa an-tserasera">
-<label for="description">Fanazavana sy toromarika</label><textarea id="description" required minlength="20" maxlength="5000" placeholder="Hazavao mazava ny asa tokony hatao..."></textarea>
-<div class="grid"><div><label for="budget">Tetibola manontolo (Ar)</label><input id="budget" type="number" min="1000" step="1" required placeholder="Ohatra: 50000"></div><div><label for="workers">Isan'ny Mpiasa</label><input id="workers" type="number" min="1" max="1000" step="1" value="1" required></div></div>
-<button type="submit">Alefa hojerena</button>
-</form><div id="createStatus" class="status"></div>
+<h2>Proposer un emploi, un travail ou un projet</h2>
+<p class="muted">Ny MADAGASCAR EARN no handinika ny fangatahana, handamina ny fifanarahana ary hisafidy Mpiasa. Tsy mifandray mivantana amin'ny Mpiasa ny Mpanjifa.</p>
+<form id="jobRequestForm">
+<label for="title">Lohatenin'ny asa na tetikasa</label><input id="title" required minlength="5" maxlength="120">
+<label for="category">Sokajy</label><input id="category" maxlength="60">
+<label for="description">Fanazavana sy vokatra andrasana</label><textarea id="description" required minlength="20" maxlength="5000"></textarea>
+<div class="grid"><div><label for="budget">Tetibola kasaina (Ar)</label><input id="budget" type="number" min="1000" max="100000000" required></div><div><label for="deadline">Daty farany</label><input id="deadline" type="date"></div></div>
+<button type="submit">Alefa amin'ny Administrateur</button></form><div id="createStatus" class="status"></div>
+<h2>Ny fangatahako</h2><div id="clientRequestList" class="grid"></div>
+<section id="clientDiscussion" class="panel"><h2>Hafatra amin'ny Administrateur</h2><div id="clientMessages" class="grid"></div><textarea id="clientMessageInput" maxlength="3000" placeholder="Soraty eto ny hafatra"></textarea><button type="button" id="sendClientMessage">Alefa</button><div id="messageStatus" class="status"></div></section>
 </section>
 <section id="workerMissions" class="panel hidden"><h2>Iraka misokatra</h2><div id="missionList" class="grid"></div></section>
 <section id="mySubmissions" class="panel hidden"><h2>Asa nalefako</h2><div id="mySubmissionList" class="grid"></div></section>
@@ -116,8 +117,8 @@ async function load() {
   if(currentUser.role==="client") {
    $("intro").textContent="Afaka mamorona iraka ianao ary mijery ny asa nalefan'ny Mpiasa.";
    $("clientCreate").classList.remove("hidden");
-   $("clientSubmissions").classList.remove("hidden");
-   await loadClientSubmissions();
+   await loadClientRequests();
+   await loadClientMessages();
   } else if(currentUser.role==="worker") {
    $("intro").textContent="Jereo ny iraka misokatra, fidio izay mifanaraka aminao, ary alefaso ny asa vita.";
    $("workerMissions").classList.remove("hidden");
@@ -132,19 +133,25 @@ async function load() {
   if(error.message.toLowerCase().includes("midira")) setTimeout(()=>location.href="/",1200);
  }
 }
-$("missionForm").addEventListener("submit",async event=>{
+$("jobRequestForm").addEventListener("submit",async event=>{
  event.preventDefault(); const button=event.submitter; if(button.disabled)return; button.disabled=true; button.classList.add("is-loading"); button.textContent="Alefa...";
  $("createStatus").textContent="Alefa...";
  try {
-  const result=await api("/api/missions",{method:"POST",body:JSON.stringify({
+  const result=await api("/api/job-requests",{method:"POST",body:JSON.stringify({
    title:$("title").value,category:$("category").value,description:$("description").value,
-   budget_ariary:Number($("budget").value),workers_needed:Number($("workers").value)
+   proposed_budget_ariary:Number($("budget").value),deadline_date:$("deadline").value
   })});
-  $("createStatus").textContent=result.message; $("missionForm").reset();
-  $("workers").value="1";
+  $("createStatus").textContent=result.message; $("jobRequestForm").reset(); await loadClientRequests();
  } catch(error){$("createStatus").textContent=error.message;}
  finally{button.disabled=false;button.classList.remove("is-loading");button.textContent="Alefa hojerena";}
 });
+async function loadClientRequests(){
+ try{const r=await api("/api/job-requests");const items=r.requests||[];$("clientRequestList").innerHTML=items.length?items.map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="money">'+money(x.proposed_budget_ariary)+'</p>'+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':'')+'</article>').join(""):"<p>Tsy mbola misy fangatahana.</p>";}catch(e){$("clientRequestList").textContent=e.message;}
+}
+async function loadClientMessages(){
+ try{const r=await api("/api/messages");const items=r.messages||[];$("clientMessages").innerHTML=items.length?items.map(m=>'<article class="card"><b>'+(m.sender_role==="admin"?"Administrateur":"Ianao")+'</b><p>'+esc(m.message)+'</p></article>').join(""):"<p>Tsy mbola misy hafatra.</p>";}catch(e){$("clientMessages").textContent=e.message;}
+}
+$("sendClientMessage").addEventListener("click",async()=>{const input=$("clientMessageInput"),message=input.value.trim();if(!message)return;try{const r=await api("/api/messages",{method:"POST",body:JSON.stringify({message})});$("messageStatus").textContent=r.message;input.value="";await loadClientMessages();}catch(e){$("messageStatus").textContent=e.message;}});
 async function loadMissions(){
  try{
   const result=await api("/api/missions");
