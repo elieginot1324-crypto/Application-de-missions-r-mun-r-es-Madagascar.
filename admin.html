@@ -192,6 +192,19 @@
     </section>
 
     <section class="welcome">
+      <h2>Fangatahana asa sy tetikasa avy amin'ny Mpanjifa</h2>
+      <p id="jobRequestsStatus" class="stat-status">Miandry ny fangatahana...</p>
+      <div id="jobRequestsList" class="menu"></div>
+    </section>
+    <section class="welcome">
+      <h2>Hafatra Client–Admin</h2>
+      <p id="messageAdminStatus" class="stat-status">Safidio ny Mpanjifa iray ao amin'ny fangatahana.</p>
+      <div id="adminMessageThread" class="menu"></div>
+      <textarea id="adminMessageInput" rows="3" maxlength="3000" placeholder="Soraty eto ny valiny..."></textarea>
+      <button type="button" onclick="sendAdminMessage()">Alefa ny hafatra</button>
+    </section>
+
+    <section class="welcome">
       <h2>Asa nalefan'ny Mpiasa — fanamarinana ataon'ny Administrateur</h2>
       <p id="adminSubmissionsStatus" class="stat-status">Miandry ny asa nalefa...</p>
       <div id="adminSubmissionsList" class="menu"></div>
@@ -424,6 +437,37 @@ async function reviewAdminSubmission(id,decision,button){
  finally{button.disabled=false;button.textContent=old;}
 }
 loadAdminSubmissions();
+
+let activeMessageClientId=null;
+async function loadAdminJobRequests(){
+ const status=document.getElementById("jobRequestsStatus"),list=document.getElementById("jobRequestsList");
+ try{
+  const response=await fetch("/api/admin/job-requests",{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka fangatahana.");
+  const items=result.requests||[];status.textContent=items.length?items.length+" fangatahana.":"Tsy mbola misy fangatahana.";
+  const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  list.innerHTML=items.map(x=>'<article class="item"><h2>'+safe(x.title)+'</h2><p><b>Mpanjifa:</b> '+safe(x.client_name)+' · '+safe(x.client_phone||"")+'</p><p>'+safe(x.description)+'</p><p><b>Tetibola:</b> '+Number(x.proposed_budget_ariary).toLocaleString("fr-FR")+' Ar · <b>Sata:</b> '+safe(x.status)+'</p><p><b>Daty:</b> '+safe(x.deadline_date||"Tsy voafaritra")+'</p><label>Fanamarihana ho an'ny Mpanjifa</label><textarea id="jr-note-'+Number(x.id)+'" rows="2">'+safe(x.admin_note||"")+'</textarea><label>Tetibola nifanarahana (Ar)</label><input id="jr-budget-'+Number(x.id)+'" type="number" min="1000" value="'+Number(x.agreed_budget_ariary||x.proposed_budget_ariary)+'"><button onclick="updateJobRequest('+Number(x.id)+',&quot;in_discussion&quot;,this)">Ifampidinihana</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;proposal_sent&quot;,this)">Alefa ny tolo-kevitra</button><button onclick="openAdminMessages('+Number(x.client_id)+')">Hafatra</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;declined&quot;,this)">Lavina</button><label>Isan'ny Mpiasa</label><input id="jr-workers-'+Number(x.id)+'" type="number" min="1" value="1"><button onclick="convertJobRequest('+Number(x.id)+',this)">Avadika ho mission (rehefa neken'ny Mpanjifa)</button></article>').join("");
+ }catch(e){status.textContent=e.message;}
+}
+async function updateJobRequest(id,action,button){
+ const note=document.getElementById("jr-note-"+id).value,budget=Number(document.getElementById("jr-budget-"+id).value);
+ button.disabled=true;try{const response=await fetch("/api/admin/job-requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,action,admin_note:note,agreed_budget_ariary:budget})});const r=await response.json();if(!response.ok||!r.success)throw new Error(r.message||"Tsy tontosa.");document.getElementById("jobRequestsStatus").textContent=r.message;await loadAdminJobRequests();}catch(e){alert(e.message);}finally{button.disabled=false;}
+}
+async function convertJobRequest(id,button){
+ const budget=Number(document.getElementById("jr-budget-"+id).value),workers=Number(document.getElementById("jr-workers-"+id).value),note=document.getElementById("jr-note-"+id).value;
+ if(!confirm("Hamorona mission miandry fanamarinana ve? Tsy mbola avoaka ho an'ny Mpiasa."))return;
+ button.disabled=true;try{const response=await fetch("/api/admin/job-requests",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({request_id:id,action:"convert",budget_ariary:budget,workers_needed:workers,admin_note:note})});const r=await response.json();if(!response.ok||!r.success)throw new Error(r.message||"Tsy tontosa.");alert(r.message);await loadAdminJobRequests();await loadPendingMissions();}catch(e){alert(e.message);}finally{button.disabled=false;}
+}
+async function openAdminMessages(clientId){activeMessageClientId=clientId;await loadAdminMessages();}
+async function loadAdminMessages(){
+ if(!activeMessageClientId)return;const list=document.getElementById("adminMessageThread"),status=document.getElementById("messageAdminStatus");
+ try{const response=await fetch("/api/messages?client_id="+activeMessageClientId,{credentials:"same-origin",cache:"no-store"});const r=await response.json();if(!response.ok||!r.success)throw new Error(r.message||"Tsy afaka naka hafatra.");const items=r.messages||[];status.textContent="Resaka amin'ny Mpanjifa #"+activeMessageClientId;list.innerHTML=items.map(m=>'<article class="item"><b>'+(m.sender_role==="admin"?"Administrateur":"Mpanjifa")+'</b><p>'+String(m.message).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</p><small>'+m.created_at+'</small></article>').join("")||"<p>Tsy mbola misy hafatra.</p>";}catch(e){status.textContent=e.message;}
+}
+async function sendAdminMessage(){
+ if(!activeMessageClientId){alert("Safidio aloha ny Mpanjifa.");return;}const input=document.getElementById("adminMessageInput"),message=input.value.trim();if(!message)return;
+ try{const response=await fetch("/api/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:activeMessageClientId,message})});const r=await response.json();if(!response.ok||!r.success)throw new Error(r.message||"Tsy tontosa.");input.value="";await loadAdminMessages();}catch(e){alert(e.message);}
+}
+loadAdminJobRequests();
 
 async function loadPendingMembers() {
   const status = document.getElementById("pendingMembersStatus");
