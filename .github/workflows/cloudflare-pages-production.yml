@@ -63,3 +63,5 @@ jobs:
           echo "Environment reported by Cloudflare: ${environment}"
           echo "Deployment URL: ${deployment_url}"
           echo "url=${deployment_url}" >> "$GITHUB_OUTPUT"
+
+# Cloudflare Pages production is deployed automatically from the principal branch.
