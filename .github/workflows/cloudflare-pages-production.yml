@@ -29,18 +29,34 @@ jobs:
             exit 1
           fi
 
-          response="$(curl --silent --show-error --fail-with-body \
+          response_file="$(mktemp)"
+          http_code="$(curl --silent --show-error \
+            --output "$response_file" \
+            --write-out "%{http_code}" \
             --request POST \
             "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects/${CLOUDFLARE_PROJECT_NAME}/deployments" \
             --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
+            --header "Accept: application/json" \
             --form "branch=principal" \
             --form "commit_dirty=false")"
 
-          echo "${response}" | jq -e '.success == true and .result.id != null' >/dev/null
+          response="$(cat "$response_file")"
+          rm -f "$response_file"
 
-          deployment_url="$(echo "${response}" | jq -r '.result.url // empty')"
-          environment="$(echo "${response}" | jq -r '.result.environment // empty')"
-          deployment_id="$(echo "${response}" | jq -r '.result.id // empty')"
+          echo "Cloudflare HTTP status: ${http_code}"
+          echo "Cloudflare API response:"
+          echo "$response" | jq . 2>/dev/null || echo "$response"
+
+          if [ "$http_code" -lt 200 ] || [ "$http_code" -ge 300 ]; then
+            echo "::error::Cloudflare rejected the deployment request (HTTP ${http_code})."
+            exit 1
+          fi
+
+          echo "$response" | jq -e '.success == true and .result.id != null' >/dev/null
+
+          deployment_url="$(echo "$response" | jq -r '.result.url // empty')"
+          environment="$(echo "$response" | jq -r '.result.environment // empty')"
+          deployment_id="$(echo "$response" | jq -r '.result.id // empty')"
 
           echo "Cloudflare deployment requested."
           echo "Deployment ID: ${deployment_id}"
