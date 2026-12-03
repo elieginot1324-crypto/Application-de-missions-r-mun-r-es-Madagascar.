@@ -70,7 +70,7 @@ export async function onRequestPost({ request, env }) {
           AND NOT EXISTS (SELECT 1 FROM submissions WHERE mission_id = ? AND worker_id = ?)
       `).bind(missionId,user.id,details || null,proofUrl || null,new Date().toISOString(),missionId,missionId,missionId,missionId,user.id).run();
       if (!result.meta?.changes) return json({success:false,message:"Tsy misy toerana intsony na tsy misokatra ilay iraka."},409);
-      return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Mpanjifa."},201);
+      return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Administrateur."},201);
     }
     if (action === "review") {
       return json({success:false,message:"Administrateur ihany no manamarina ny asa."},403);
