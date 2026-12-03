@@ -46,27 +46,15 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const user = await getUser(request, env);
-    if (!user || user.status !== "active") return json({ success:false, message:"Midira amin'ny kaonty voamarina aloha." }, 401);
-    return json({ success:false, message:"Only admin can create missions from accepted requests." }, 403);
-    const data = await request.json();
-    const title = String(data.title || "").trim();
-    const description = String(data.description || "").trim();
-    const category = String(data.category || "").trim().slice(0, 60) || null;
-    const budget = Number(data.budget_ariary);
-    const workers = Number(data.workers_needed);
-    if (title.length < 5 || title.length > 120) return json({ success:false, message:"Ny lohateny dia tokony ho 5 ka hatramin'ny 120 tarehintsoratra." }, 400);
-    if (description.length < 20 || description.length > 5000) return json({ success:false, message:"Ny fanazavana dia tokony ho 20 ka hatramin'ny 5 000 tarehintsoratra." }, 400);
-    if (!Number.isSafeInteger(budget) || budget < 1000 || budget > 100000000) return json({ success:false, message:"Tsy mety ny tetibola Ariary." }, 400);
-    if (!Number.isInteger(workers) || workers < 1 || workers > 1000 || budget < workers) return json({ success:false, message:"Tsy mety ny isan'ny Mpiasa na ny tetibola." }, 400);
-    // Atao pending aloha: mbola tsy misy rafitra famatsiam-bola/escrow voamarina.
-    const result = await env.DB.prepare(`
-      INSERT INTO missions (client_id, title, description, category, budget_ariary, workers_needed, status)
-      VALUES (?, ?, ?, ?, ?, ?, 'pending')
-    `).bind(user.id, title, description, category, budget, workers).run();
-    return json({ success:true, mission_id: result.meta?.last_row_id ?? null,
-      message:"Voaray ny iraka. Miandry fanamarinana sy fandaminana ny famatsiam-bola izy vao haseho amin'ny Mpiasa." }, 201);
+    if (!user || user.status !== "active") {
+      return json({ success:false, message:"Midira amin'ny kaonty voamarina aloha." }, 401);
+    }
+    return json({
+      success:false,
+      message:"Ny Administrateur ihany no mamorona mission avy amin'ny fangatahana neken'ny Mpanjifa."
+    }, 403);
   } catch (error) {
     console.error("MISSION_CREATE_ERROR:", error);
-    return json({ success:false, message:"Tsy tontosa ny famoronana iraka." }, 500);
+    return json({ success:false, message:"Nisy olana tamin'ny fangatahana." }, 500);
   }
 }
