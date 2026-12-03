@@ -19,6 +19,10 @@ export async function onRequestPost({request,env}){
   const current=await env.DB.prepare("SELECT id,client_id,title,status,agreed_budget_ariary FROM job_requests WHERE id=? LIMIT 1").bind(id).first();
   if(!current)return json({success:false,message:"Tsy hita ilay fangatahana."},404);
   if(action==="convert"){
+   const missionColumns=await env.DB.prepare("PRAGMA table_info(missions)").all();
+   if(!(missionColumns.results||[]).some(column=>column.name==="job_request_id")){
+    return json({success:false,message:"Tsy mbola misy ny rohy ara-tahiry mampifandray ny fangatahana sy ny mission. Tsy ovaina ny angona; mila migration voamarina aloha."},409);
+   }
    const budget=Number(d.budget_ariary),workers=Number(d.workers_needed);
    if(current.status!=="accepted")return json({success:false,message:"Ny Mpanjifa dia tsy maintsy manaiky ny tolo-kevitra aloha."},409);
    if(!Number.isSafeInteger(current.agreed_budget_ariary)||current.agreed_budget_ariary<1000||budget!==current.agreed_budget_ariary)return json({success:false,message:"Ny tetibolan'ny mission dia tsy maintsy mitovy tanteraka amin'ny tetibola nifanarahana."},400);
