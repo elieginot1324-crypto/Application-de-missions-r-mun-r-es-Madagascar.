@@ -186,7 +186,7 @@
     </section>
     <section class="welcome">
       <h2>Iraka miandry fanamarinana</h2>
-      <p>Jereo aloha ny antsipiriany. Avoahy ihany ny iraka rehefa voamarina ivelan'ny rafitra fa voaray ny famatsiam-bola.</p>
+      <p>Tsy mbola azo avoaka ny iraka: tsy mbola misy rafitra manamarina sy mitahiry ny famatsiam-bola ary ny karama ho an’ny Mpiasa.</p>
       <p id="pendingMissionStatus" class="stat-status"><span class="me-loading"><span class="me-spinner" aria-hidden="true"></span>Miandry ny angona...</span></p>
       <div id="pendingMissionList" class="menu"></div>
     </section>
@@ -365,8 +365,8 @@ async function loadPendingMissions() {
         <strong>Mpiasa:</strong> ${Number(m.workers_needed)}</p>
         <label for="mission-note-${Number(m.id)}">Fanamarihana / porofo fanamarinana</label>
         <input id="mission-note-${Number(m.id)}" maxlength="1000" placeholder="Lazao izay fanamarinana natao">
-        <button type="button" onclick="reviewMission(${Number(m.id)}, 'publish', this)">Havoaka</button>
-        <button type="button" style="background:#a63a35" onclick="reviewMission(${Number(m.id)}, 'reject', this)">Lavina</button>
+        <button type="button" onclick="reviewMission(${Number(m.id)}, this)">Havoaka</button>
+        <button type="button" style="background:#a63a35" onclick="reviewMission(${Number(m.id)}, this)">Lavina</button>
       </article>`).join("") : "<p>Tsy misy iraka miandry fanamarinana.</p>";
   } catch (error) {
     status.textContent = "Tsy afaka mifandray amin'ny mpizara.";
@@ -377,23 +377,16 @@ function escapeText(value) {
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   }[ch]));
 }
-async function reviewMission(id, action, button) {
+async function reviewMission(id, button) {
   const note = document.getElementById("mission-note-" + id)?.value.trim() || "";
-  if (action === "publish" && note.length < 8) {
-    alert("Ampidiro fanamarihana mazava momba ny fanamarinana ny famatsiam-bola.");
-    return;
-  }
-  const promptText = action === "publish"
-    ? "Manamafy ve ianao fa voaray sy voamarina ny famatsiam-bola, ka azo avoaka ity iraka ity?"
-    : "Azonao antoka ve fa handà ity iraka ity?";
-  if (!confirm(promptText)) return;
+  if (!confirm("Azonao antoka ve fa handà ity iraka ity?")) return;
   const originalText = button ? button.textContent : "";
   if (button) { button.disabled = true; button.classList.add("is-loading"); button.textContent = "Miandry..."; }
   try {
     const response = await fetch("/api/admin/missions", {
       method:"POST", credentials:"same-origin", cache:"no-store",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({mission_id:id, action, funding_confirmed:action==="publish", note})
+      body:JSON.stringify({mission_id:id, action:"reject", note})
     });
     const result = await response.json();
     alert(result.message || "Vita.");
@@ -416,7 +409,7 @@ async function loadAdminSubmissions(){
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka ny asa nalefa.");
   const items=result.submissions||[];status.textContent=items.length?items.length+" asa mila jerena.":"Tsy misy asa miandry fanamarinana.";
   const safe=v=>String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
-  list.innerHTML=items.map(s=>'<article class="item"><h2>'+safe(s.mission_title)+'</h2><p><strong>Mpiasa:</strong> '+safe(s.worker_name)+'</p><p>'+safe(s.details||"")+'</p>'+
+  list.innerHTML=items.length ? items.map(s=>'<article class="item"><h2>'+safe(s.mission_title)+'</h2><p><strong>Mpiasa:</strong> '+safe(s.worker_name)+'</p><p>'+safe(s.details||"")+'</p>'+
    (s.proof_url?'<p><a href="'+safe(s.proof_url)+'" target="_blank" rel="noopener noreferrer">Hijery porofo</a></p>':"")+
    '<label for="submission-note-'+Number(s.id)+'">Antony / fanamarihana (takiana raha misy fanitsiana na fandavana)</label><textarea id="submission-note-'+Number(s.id)+'" rows="2"></textarea>'+
    '<button type="button" onclick="reviewAdminSubmission('+Number(s.id)+',&quot;approved&quot;,this)">Ekena</button>'+
@@ -446,7 +439,7 @@ async function loadAdminJobRequests(){
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka fangatahana.");
   const items=result.requests||[];status.textContent=items.length?items.length+" fangatahana.":"Tsy mbola misy fangatahana.";
   const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-  list.innerHTML=items.map(x=>'<article class="item"><h2>'+safe(x.title)+'</h2><p><b>Mpanjifa:</b> '+safe(x.client_name)+' · '+safe(x.client_phone||"")+'</p><p>'+safe(x.description)+'</p><p><b>Tetibola:</b> '+Number(x.proposed_budget_ariary).toLocaleString("fr-FR")+' Ar · <b>Sata:</b> '+safe(x.status)+'</p><p><b>Daty:</b> '+safe(x.deadline_date||"Tsy voafaritra")+'</p><label>Fanamarihana ho an'ny Mpanjifa</label><textarea id="jr-note-'+Number(x.id)+'" rows="2">'+safe(x.admin_note||"")+'</textarea><label>Tetibola nifanarahana (Ar)</label><input id="jr-budget-'+Number(x.id)+'" type="number" min="1000" value="'+Number(x.agreed_budget_ariary||x.proposed_budget_ariary)+'"><button onclick="updateJobRequest('+Number(x.id)+',&quot;in_discussion&quot;,this)">Ifampidinihana</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;proposal_sent&quot;,this)">Alefa ny tolo-kevitra</button><button onclick="openAdminMessages('+Number(x.client_id)+')">Hafatra</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;declined&quot;,this)">Lavina</button><label>Isan'ny Mpiasa</label><input id="jr-workers-'+Number(x.id)+'" type="number" min="1" value="1"><button onclick="convertJobRequest('+Number(x.id)+',this)">Avadika ho mission (rehefa neken'ny Mpanjifa)</button></article>').join("");
+  list.innerHTML=items.map(x=>'<article class="item"><h2>'+safe(x.title)+'</h2><p><b>Mpanjifa:</b> '+safe(x.client_name)+' · '+safe(x.client_phone||"")+'</p><p>'+safe(x.description)+'</p><p><b>Tetibola:</b> '+Number(x.proposed_budget_ariary).toLocaleString("fr-FR")+' Ar · <b>Sata:</b> '+safe(x.status)+'</p><p><b>Daty:</b> '+safe(x.deadline_date||"Tsy voafaritra")+'</p><label>Fanamarihana anatiny (Admin ihany)</label><textarea id="jr-note-'+Number(x.id)+'" rows="2">'+safe(x.admin_note||"")+'</textarea><label>Tetibola nifanarahana (Ar)</label><input id="jr-budget-'+Number(x.id)+'" type="number" min="1000" value="'+Number(x.agreed_budget_ariary||x.proposed_budget_ariary)+'"><button onclick="updateJobRequest('+Number(x.id)+',&quot;in_discussion&quot;,this)">Ifampidinihana</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;proposal_sent&quot;,this)">Alefa ny tolo-kevitra</button><button onclick="openAdminMessages('+Number(x.client_id)+')">Hafatra</button><button onclick="updateJobRequest('+Number(x.id)+',&quot;declined&quot;,this)">Lavina</button><label>Isan'ny Mpiasa</label><input id="jr-workers-'+Number(x.id)+'" type="number" min="1" value="1"><button onclick="convertJobRequest('+Number(x.id)+',this)">Avadika ho mission (rehefa neken'ny Mpanjifa)</button></article>').join("");
  }catch(e){status.textContent=e.message;}
 }
 async function updateJobRequest(id,action,button){
