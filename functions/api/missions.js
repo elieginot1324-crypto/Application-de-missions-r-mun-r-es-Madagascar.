@@ -22,6 +22,9 @@ export async function onRequestGet({ request, env }) {
   try {
     const user = await getUser(request, env);
     if (!user || user.status !== "active" || user.security_status !== "clear") return json({ success:false, message:"Midira amin'ny kaonty voamarina aloha." }, 401);
+    if (user.role !== "worker") {
+      return json({ success:false, message:"Ny Mpiasa ihany no mahazo mijery iraka." }, 403);
+    }
     // Ajanona aloha ny lisitra mandra-pisy fanamarinana famatsiam-bola
     // sy karama voafaritra ho an'ny Worker. Tsy tokony hisy asa tsy azo antoka hiseho.
     return json({
