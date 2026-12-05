@@ -114,6 +114,7 @@ async function respondToProposal(id,action){
 async function loadMissions(){
  try{
   const result=await api("/api/missions");
+  if(result.temporarily_unavailable){$("missionList").textContent=result.message;return;}
   $("missionList").innerHTML=result.missions.length?result.missions.map(m=>`
    <article class="card"><span class="tag">${esc(m.category||"Iraka")}</span><h3>${esc(m.title)}</h3>
    <p class="muted">${esc(m.description)}</p>
