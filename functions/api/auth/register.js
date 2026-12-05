@@ -88,7 +88,7 @@ export async function onRequestPost({ request, env }) {
         "INSERT INTO users (full_name, email, phone, password_hash, role, status, security_status) VALUES (?, ?, ?, ?, ?, ?, ?)"
       ).bind(fullName, email, phone, passwordHash, role, accountStatus, securityStatus),
       env.DB.prepare(
-        "INSERT INTO wallets (user_id) SELECT id FROM users WHERE (? IS NOT NULL AND email = ?) OR (? IS NOT NULL AND phone = ?) ORDER BY id DESC LIMIT 1"
+        "INSERT INTO wallets (user_id) SELECT id FROM users WHERE role = 'worker' AND ((? IS NOT NULL AND email = ?) OR (? IS NOT NULL AND phone = ?)) ORDER BY id DESC LIMIT 1"
       ).bind(email, email, phone, phone)
     ]);
 
