@@ -10,7 +10,7 @@ export async function onRequestGet({request,env}){
   const u=await getUser(request,env);
   if(!u||u.status!=="active"||u.security_status!=="clear")return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
   if(u.role==="client"){
-   const r=await env.DB.prepare("SELECT id,title,category,description,proposed_budget_ariary,deadline_date,status,admin_note,agreed_budget_ariary,created_at,updated_at FROM job_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100").bind(u.id).all();
+   const r=await env.DB.prepare("SELECT id,title,category,description,proposed_budget_ariary,deadline_date,status,agreed_budget_ariary,created_at,updated_at FROM job_requests WHERE client_id=? ORDER BY created_at DESC LIMIT 100").bind(u.id).all();
    return json({success:true,requests:r.results||[]});
   }
   if(u.role==="admin"){
