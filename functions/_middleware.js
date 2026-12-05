@@ -28,7 +28,7 @@ export async function onRequest(context) {
   const isUnsafeMethod = !["GET", "HEAD", "OPTIONS"].includes(request.method.toUpperCase());
 
   // Fiarovana CSRF ho an'ny fangatahana manova angona mampiasa session cookie.
-  if (isApi && isUnsafeMethod && /(?:^|;\\s*)me_session=[a-f0-9]{64}(?:;|$)/.test(request.headers.get("Cookie") || "")) {
+  if (isApi && isUnsafeMethod && /(?:^|;\s*)me_session=[a-f0-9]{64}(?:;|$)/.test(request.headers.get("Cookie") || "")) {
     let sameOrigin = false;
     const origin = request.headers.get("Origin");
     const referer = request.headers.get("Referer");
