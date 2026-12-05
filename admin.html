@@ -410,7 +410,7 @@ async function loadAdminJobRequests(){
    const title=document.createElement("h2");title.textContent=item.title||"Fangatahana asa";
    const detail=document.createElement("p");detail.textContent="Mpanjifa: "+(item.client_name||"")+" · "+(item.client_phone||"")+" · Tetibola kasaina: "+Number(item.proposed_budget_ariary||0).toLocaleString("fr-FR")+" Ar · Sata: "+(labels[item.status]||item.status);
    const description=document.createElement("p");description.textContent=item.description||"";
-   const note=document.createElement("textarea");note.maxLength=1000;note.placeholder="Fanamarihana ho an’ny Mpanjifa";note.value=item.admin_note||"";
+   const note=document.createElement("textarea");note.maxLength=1000;note.placeholder="Fanamarihana anatiny ho an'ny Admin ihany";note.value=item.admin_note||"";
    card.append(title,detail,description,note);
    if(item.status==="received"){
     card.append(makeJobButton("Atomboka ny fifampiresahana",()=>actOnJobRequest(item.id,"in_discussion",note.value)));
