@@ -40,7 +40,7 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <article class="card balance" id="balanceCard"><div class="label">Vola ao amin'ny kitapom-bolanao</div><div class="amount" id="balance">0 Ar</div><p>Ny vola aseho eto dia ny vola voarakitra ao amin'ny kaontinao.</p></article>
 <article class="card"><div class="label">Karazana kaonty</div><h2 id="role">Mpiasa</h2><span class="role">Kaonty mavitrika</span></article>
 <article class="card" id="profile"><h2>Mombamomba ahy</h2><p id="email"></p><p id="phone"></p></article>
-<article class="card"><h2>Iraka sy asa</h2><p>Ny Mpiasa no mijery iraka misokatra; ny Mpanjifa kosa mandefa fangatahana asa amin'ny Administrateur.</p><p style="margin-top:12px"><a href="/missions.html" style="display:inline-block;background:#087c54;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny iraka</a></p></article>
+<article class="card" id="missionsCard"><h2>Iraka sy asa</h2><p>Ny Mpiasa no mijery iraka misokatra; ny Mpanjifa kosa mandefa fangatahana asa amin'ny Administrateur.</p><p style="margin-top:12px"><a href="/missions.html" style="display:inline-block;background:#087c54;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny iraka</a></p></article>
 <article class="card" id="withdrawalCard" style="grid-column:1/-1" hidden>
 <h2>Hisintona vola</h2>
 <p>Afaka mangataka fisintonana manomboka amin'ny 8 000 Ar ianao. Misy sarany 500 Ar, ka ny ambiny no halefa amin'ny kaontinao finday rehefa voamarina sy voaloan'ny Administrateur.</p>
@@ -70,7 +70,7 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <ul id="withdrawalHistoryList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul>
 </article>
 <article class="card" id="walletHistoryCard" style="grid-column:1/-1"><h2>Tantaran'ny kitapom-bola</h2><p id="walletHistoryStatus" class="muted">Eo am-pakana...</p><ul id="walletHistoryList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul><button id="walletHistoryMore" type="button" hidden style="margin-top:12px;background:#087c54;color:#fff;padding:10px 14px;border:0;border-radius:9px;font-weight:700;cursor:pointer">Hijery taloha kokoa</button></article>
-<article class="card" style="grid-column:1/-1"><h2>Asa nalefa sy fanamarinana</h2><p id="submissionStatus" class="muted">Eo am-pakana...</p><ul id="submissionList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul></article>
+<article class="card" id="submissionCard" style="grid-column:1/-1"><h2>Asa nalefa sy fanamarinana</h2><p id="submissionStatus" class="muted">Eo am-pakana...</p><ul id="submissionList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul></article>
 <article class="card" style="grid-column:1/-1"><h2>Fampandrenesana</h2><p id="notificationStatus" class="muted">Eo am-pakana...</p><ul id="notificationList" style="padding-left:20px;margin:12px 0 0;line-height:1.6"></ul></article>
 <article class="card"><h2>Fanampiana</h2><p>Raha misy olana amin'ny kaontinao dia ampiasao ny pejy fifandraisana.</p></article>
 <article class="card" id="adminAccess" hidden><h2>Fitantanana lehibe</h2><p>Midira amin'ny toerana manokana hitantanana ny MADAGASCAR EARN.</p><p style="margin-top:12px"><a href="/admin.html" style="display:inline-block;background:#07583d;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny fitantanana</a></p></article>
@@ -91,6 +91,8 @@ async function loadDashboard(){
   if(u.role === "worker") document.getElementById("balance").textContent=Number(data.wallet?.balance_ariary||0).toLocaleString("fr-FR")+" Ar";
   document.getElementById("role").textContent=u.role==="worker"?"Mpiasa":u.role==="client"?"Mpanjifa":"Administrateur";
   document.getElementById("adminAccess").hidden = u.role !== "admin";
+  document.getElementById("missionsCard").hidden = u.role === "admin";
+  document.getElementById("submissionCard").hidden = u.role !== "worker";
   document.getElementById("withdrawalCard").hidden = u.role !== "worker";
   document.getElementById("balanceCard").hidden = u.role !== "worker";
   document.getElementById("walletHistoryCard").hidden = u.role !== "worker";
@@ -98,7 +100,7 @@ async function loadDashboard(){
   document.getElementById("phone").textContent="Finday: "+(u.phone||"Tsy napetraka");
   loading.hidden=true;content.hidden=false;
   loadNotifications();
-  loadSubmissions();
+  if(u.role === "worker") loadSubmissions();
   if(u.role === "worker") loadWalletTransactions();
   if(u.role === "worker") loadWithdrawals();
  }catch(e){loading.hidden=true;error.textContent=e.message||"Nisy olana. Avereno andramana.";}
