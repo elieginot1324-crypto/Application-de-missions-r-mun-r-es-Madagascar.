@@ -22,21 +22,15 @@ export async function onRequestGet({ request, env }) {
   try {
     const user = await getUser(request, env);
     if (!user || user.status !== "active" || user.security_status !== "clear") return json({ success:false, message:"Midira amin'ny kaonty voamarina aloha." }, 401);
-    let rows;
-    if (user.role === "worker") {
-      rows = await env.DB.prepare(`
-        SELECT m.id, m.title, m.description, m.category,
-               m.workers_needed, m.status, m.created_at
-        FROM missions m
-        WHERE m.status = 'open'
-          AND (SELECT COUNT(*) FROM submissions s
-               WHERE s.mission_id = m.id AND s.status IN ('submitted','revision','approved')) < m.workers_needed
-        ORDER BY m.created_at DESC LIMIT 100
-      `).all();
-    } else {
-      return json({ success:false, message:"Ny Mpiasa ihany no mahazo mijery iraka misokatra. Ny Client dia mandefa fangatahana amin'ny Administrateur." }, 403);
-    }
-    return json({ success:true, missions: rows.results || [] });
+    // Ajanona aloha ny lisitra mandra-pisy fanamarinana famatsiam-bola
+    // sy karama voafaritra ho an'ny Worker. Tsy tokony hisy asa tsy azo antoka hiseho.
+    return json({
+      success: true,
+      temporarily_unavailable: true,
+      missions: [],
+      message: "Mbola tsy misokatra ny iraka. Miandry ny rafitra fanamarinana ny famatsiam-bola sy ny valisoa izahay mba hiarovana ny Mpiasa."
+    });
+
   } catch (error) {
     console.error("MISSIONS_LIST_ERROR:", error);
     return json({ success:false, message:"Nisy olana tamin'ny fakana ny iraka." }, 500);
