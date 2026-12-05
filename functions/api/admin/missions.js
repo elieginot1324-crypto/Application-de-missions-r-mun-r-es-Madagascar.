@@ -41,50 +41,44 @@ export async function onRequestPost({ request, env }) {
   try {
     const admin = await getAdmin(request, env);
     if (!admin) return json({ success:false, message:"Tsy nahazo alalana. Administrateur ihany." }, 403);
+
     const data = await request.json();
     const id = Number(data.mission_id);
     const action = String(data.action || "");
     const note = String(data.note || "").trim().slice(0, 1000);
-    if (!Number.isSafeInteger(id) || id < 1 || !["publish","reject"].includes(action)) {
+
+    if (!Number.isSafeInteger(id) || id < 1 || !["publish", "reject"].includes(action)) {
       return json({ success:false, message:"Tsy mety ny fangatahana." }, 400);
     }
+
     if (action === "publish") {
       return json({
         success:false,
-        message:"Tsy mbola azo avoaka ny iraka: mbola tsy misy rafitra escrow sy fanamarinana fidiram-bola mifandray amin'ny Wallet. Ajanona aloha ny famoahana mba hiarovana ny Mpanjifa sy ny Mpiasa."
+        message:"Tsy mbola azo avoaka ny iraka. Miandry ny rafitra fanamarinana ny famatsiam-bola sy ny valisoa ho an'ny Mpiasa."
       }, 409);
     }
-    if (action === "publish" && (data.funding_confirmed !== true || note.length < 8)) {
-      return json({ success:false, message:"Tsy maintsy hamafisina fa voaray sy voamarina ny famatsiam-bola, ary asiana fanamarihana." }, 400);
-    }
-    const mission = await env.DB.prepare(`
-      SELECT id, client_id, title FROM missions WHERE id = ? AND status = 'pending' LIMIT 1
-    `).bind(id).first();
+
+    const mission = await env.DB.prepare(
+      "SELECT id, client_id, title FROM missions WHERE id = ? AND status = 'pending' LIMIT 1"
+    ).bind(id).first();
     if (!mission) return json({ success:false, message:"Tsy hita ilay iraka miandry na efa voakarakara." }, 404);
-    const nextStatus = action === "publish" ? "open" : "cancelled";
-    const update = await env.DB.prepare(`
-      UPDATE missions SET status = ? WHERE id = ? AND status = 'pending'
-    `).bind(nextStatus, id).run();
+
+    const update = await env.DB.prepare(
+      "UPDATE missions SET status = 'cancelled' WHERE id = ? AND status = 'pending'"
+    ).bind(id).run();
     if (!update.meta?.changes) return json({ success:false, message:"Efa nisy nikarakara io iraka io." }, 409);
-    const description = action === "publish"
-      ? "Navoaka ny iraka rehefa nohamafisin'ny Administrateur ny famatsiam-bola. Fanamarihana: " + note
-      : "Nolavin'ny Administrateur ny iraka. Antony: " + (note || "Tsy nomena.");
-    await env.DB.prepare(`
-      INSERT INTO audit_logs (actor_user_id, action, target_type, target_id, details)
-      VALUES (?, ?, 'mission', ?, ?)
-    `).bind(admin.id, action === "publish" ? "mission_published_after_funding_check" : "mission_rejected", id, description).run();
-    await env.DB.prepare(`
-      INSERT INTO notifications (user_id, title, message, is_read)
-      VALUES (?, ?, ?, 0)
-    `).bind(mission.client_id,
-      action === "publish" ? "Navoaka ny irakao" : "Nolavina ny irakao",
-      action === "publish"
-        ? "Navoaka ho hitan'ny Mpiasa ny iraka: " + mission.title
-        : "Nolavin'ny Administrateur ny iraka: " + mission.title + (note ? ". Antony: " + note : "")
-    ).run();
-    return json({ success:true, message: action === "publish"
-      ? "Navoaka ny iraka. Hitan'ny Mpiasa izao izy."
-      : "Nolavina ilay iraka ary nampandrenesina ny Mpanjifa." });
+
+    const reason = note || "Tsy nomena.";
+    await env.DB.batch([
+      env.DB.prepare(
+        "INSERT INTO audit_logs (actor_user_id, action, target_type, target_id, details) VALUES (?, 'mission_rejected', 'mission', ?, ?)"
+      ).bind(admin.id, id, "Nolavin'ny Administrateur ny iraka. Antony: " + reason),
+      env.DB.prepare(
+        "INSERT INTO notifications (user_id, title, message, is_read) VALUES (?, 'Nolavina ny irakao', ?, 0)"
+      ).bind(mission.client_id, "Nolavin'ny Administrateur ny iraka: " + mission.title + ". Antony: " + reason)
+    ]);
+
+    return json({ success:true, message:"Nolavina ilay iraka ary nampandrenesina ny Mpanjifa." });
   } catch (error) {
     console.error("ADMIN_MISSION_REVIEW_ERROR:", error);
     return json({ success:false, message:"Nisy olana tamin'ny fanamarinana ny iraka." }, 500);
