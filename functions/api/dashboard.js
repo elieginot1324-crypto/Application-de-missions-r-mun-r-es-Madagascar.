@@ -30,7 +30,8 @@ export async function onRequestGet({ request, env }) {
     const tokenHash = await hashToken(match[1]);
     const user = await env.DB.prepare(`
       SELECT users.id, users.full_name, users.email, users.phone,
-             users.role, users.status, users.security_status, wallets.balance_ariary
+             users.role, users.status, users.security_status,
+             CASE WHEN users.role = 'worker' THEN wallets.balance_ariary ELSE NULL END AS balance_ariary
       FROM sessions
       JOIN users ON users.id = sessions.user_id
       LEFT JOIN wallets ON wallets.user_id = users.id
@@ -53,9 +54,11 @@ export async function onRequestGet({ request, env }) {
         role: user.role,
         status: user.status
       },
-      wallet: {
-        balance_ariary: Number(user.balance_ariary || 0)
-      }
+      ...(user.role === "worker" ? {
+        wallet: {
+          balance_ariary: Number(user.balance_ariary || 0)
+        }
+      } : {})
     });
   } catch (error) {
     console.error("DASHBOARD_ERROR:", error);

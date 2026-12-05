@@ -120,7 +120,7 @@ async function load() {
    await loadClientRequests();
    await loadClientMessages();
   } else if(currentUser.role==="worker") {
-   $("intro").textContent="Jereo ny iraka misokatra, fidio izay mifanaraka aminao, ary alefaso ny asa vita.";
+   $("intro").textContent="Haseho eto ny iraka rehefa voamarina ny famatsiam-bola sy ny valisoa ho an'ny Mpiasa.";
    $("workerMissions").classList.remove("hidden");
    $("mySubmissions").classList.remove("hidden");
    await loadMissions(); await loadMySubmissions();
@@ -146,7 +146,7 @@ $("jobRequestForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;button.classList.remove("is-loading");button.textContent="Alefa amin Admin";}
 });
 async function loadClientRequests(){
- try{const r=await api("/api/job-requests");const items=r.requests||[];$("clientRequestList").innerHTML=items.length?items.map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="money">'+money(x.proposed_budget_ariary)+'</p>'+(x.agreed_budget_ariary?'<p>Tetibola nifanarahana: '+money(x.agreed_budget_ariary)+'</p>':'')+(x.admin_note?'<p>'+esc(x.admin_note)+'</p>':'')+(x.status==="proposal_sent"?'<button onclick="respondToProposal('+Number(x.id)+',&quot;accept_proposal&quot;)">Manaiky ny tolo-kevitra</button><button class="danger" onclick="respondToProposal('+Number(x.id)+',&quot;decline_proposal&quot;)">Mandà ny tolo-kevitra</button>':'')+'</article>').join(""):"<p>Tsy mbola misy fangatahana.</p>";}catch(e){$("clientRequestList").textContent=e.message;}
+ try{const r=await api("/api/job-requests");const items=r.requests||[];$("clientRequestList").innerHTML=items.length?items.map(x=>'<article class="card"><h3>'+esc(x.title)+'</h3><span class="tag">'+esc(x.status)+'</span><p>'+esc(x.description)+'</p><p class="money">'+money(x.proposed_budget_ariary)+'</p>'+(x.agreed_budget_ariary?'<p>Tetibola nifanarahana: '+money(x.agreed_budget_ariary)+'</p>':'')+(x.status==="proposal_sent"?'<button onclick="respondToProposal('+Number(x.id)+',&quot;accept_proposal&quot;)">Manaiky ny tolo-kevitra</button><button class="danger" onclick="respondToProposal('+Number(x.id)+',&quot;decline_proposal&quot;)">Mandà ny tolo-kevitra</button>':'')+'</article>').join(""):"<p>Tsy mbola misy fangatahana.</p>";}catch(e){$("clientRequestList").textContent=e.message;}
 }
 async function respondToProposal(id,action){
  const label=action==="accept_proposal"?"hanaiky":"handà";
@@ -160,10 +160,12 @@ $("sendClientMessage").addEventListener("click",async()=>{const input=$("clientM
 async function loadMissions(){
  try{
   const result=await api("/api/missions");
+  if(result.temporarily_unavailable){$("missionList").textContent=result.message;return;}
   $("missionList").innerHTML=result.missions.length?result.missions.map(m=>`
    <article class="card"><span class="tag">${esc(m.category||"Iraka")}</span><h3>${esc(m.title)}</h3>
-   <p class="muted">${esc(m.description)}</p><p class="money">${money(m.reward_per_worker)} / Mpiasa</p>
-   <p class="muted">Mpanjifa: ${esc(m.client_name)} · Mpiasa ilaina: ${esc(m.workers_needed)}</p>
+   <p class="muted">${esc(m.description)}</p>
+   <p class="muted">Mpiasa ilaina: ${esc(m.workers_needed)}</p>
+   <p class="muted">Ny valisoa dia hofaritana sy hamafisin'ny MDG Earn alohan'ny hanombohan'ny asa.</p>
    <button onclick="showSubmit(${Number(m.id)},'${esc(m.title).replace(/'/g,"&#39;")}')">Handefa asa</button></article>`).join(""):"<p class='muted'>Tsy mbola misy iraka misokatra amin'izao.</p>";
  }catch(error){$("missionList").textContent=error.message;}
 }

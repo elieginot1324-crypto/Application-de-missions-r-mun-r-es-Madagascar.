@@ -36,7 +36,7 @@ export async function onRequestGet({ request, env }) {
     const tokenHash = await hashToken(match[1]);
 
     const admin = await env.DB.prepare(`
-      SELECT users.id, users.role, users.status
+      SELECT users.id, users.role, users.status, users.security_status
       FROM sessions
       JOIN users ON users.id = sessions.user_id
       WHERE sessions.token_hash = ?
@@ -47,7 +47,8 @@ export async function onRequestGet({ request, env }) {
     if (
       !admin ||
       admin.role !== "admin" ||
-      admin.status !== "active"
+      admin.status !== "active" ||
+      admin.security_status !== "clear"
     ) {
       return jsonResponse({
         success: false,
@@ -105,7 +106,9 @@ export async function onRequestGet({ request, env }) {
         SELECT
           COUNT(*) AS wallets_count,
           COALESCE(SUM(balance_ariary), 0) AS total_balance
-        FROM wallets
+        FROM wallets w
+        JOIN users u ON u.id = w.user_id
+        WHERE u.role = 'worker'
       `).first(),
 
       env.DB.prepare(`
