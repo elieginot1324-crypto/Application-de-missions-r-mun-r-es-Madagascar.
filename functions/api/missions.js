@@ -25,10 +25,9 @@ export async function onRequestGet({ request, env }) {
     let rows;
     if (user.role === "worker") {
       rows = await env.DB.prepare(`
-        SELECT m.id, m.title, m.description, m.category, m.budget_ariary,
-               m.workers_needed, m.status, m.created_at, u.full_name AS client_name,
-               CAST(m.budget_ariary / m.workers_needed AS INTEGER) AS reward_per_worker
-        FROM missions m JOIN users u ON u.id = m.client_id
+        SELECT m.id, m.title, m.description, m.category,
+               m.workers_needed, m.status, m.created_at
+        FROM missions m
         WHERE m.status = 'open'
           AND (SELECT COUNT(*) FROM submissions s
                WHERE s.mission_id = m.id AND s.status IN ('submitted','revision','approved')) < m.workers_needed
