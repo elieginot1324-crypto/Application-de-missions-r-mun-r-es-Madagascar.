@@ -13,7 +13,7 @@ async function getUser(request, env) {
   const match = cookie.match(/(?:^|;\s*)me_session=([a-f0-9]{64})(?:;|$)/);
   if (!match) return null;
   return env.DB.prepare(`
-    SELECT users.id, users.role, users.status FROM sessions
+    SELECT users.id, users.role, users.status, users.security_status FROM sessions
     JOIN users ON users.id = sessions.user_id
     WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1
   `).bind(await hashToken(match[1]), new Date().toISOString()).first();
@@ -21,16 +21,17 @@ async function getUser(request, env) {
 export async function onRequestGet({ request, env }) {
   try {
     const user = await getUser(request, env);
-    if (!user || user.status !== "active") return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
+    if (!user || user.status !== "active" || user.security_status !== "clear") return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
     let result;
-    if (user.role === "worker") {
-      result = await env.DB.prepare(`
-        SELECT s.id, s.mission_id, s.details, s.proof_url, s.status, s.submitted_at,
-               m.title AS mission_title, m.budget_ariary, m.workers_needed
-        FROM submissions s JOIN missions m ON m.id = s.mission_id
-        WHERE s.worker_id = ? ORDER BY s.submitted_at DESC LIMIT 100
-      `).bind(user.id).all();
-    } else return json({success:false,message:"Worker role required."},403);
+    if (user.role !== "worker") {
+      return json({success:false,message:"Ny Mpiasa ihany no mahazo mijery ny asa nalefany. Ny Administrateur no mitantana ny fanamarinana."},403);
+    }
+    result = await env.DB.prepare(`
+      SELECT s.id, s.mission_id, s.details, s.proof_url, s.status, s.submitted_at,
+             m.title AS mission_title, m.budget_ariary, m.workers_needed
+      FROM submissions s JOIN missions m ON m.id = s.mission_id
+      WHERE s.worker_id = ? ORDER BY s.submitted_at DESC LIMIT 100
+    `).bind(user.id).all();
     return json({success:true, submissions:result.results || []});
   } catch(error) {
     console.error("SUBMISSIONS_LIST_ERROR:",error);
@@ -40,7 +41,7 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   try {
     const user = await getUser(request, env);
-    if (!user || user.status !== "active") return json({success:false,message:"Midira amin'ny kaonty voamarina aloha."},401);
+    if (!user || user.status !== "active" || user.security_status !== "clear") return json({success:false,message:"Midira amin'ny kaonty mavitrika sy voamarina aloha."},401);
     const data = await request.json();
     const action = String(data.action || "submit");
     if (action === "submit") {
@@ -70,10 +71,10 @@ export async function onRequestPost({ request, env }) {
           AND NOT EXISTS (SELECT 1 FROM submissions WHERE mission_id = ? AND worker_id = ?)
       `).bind(missionId,user.id,details || null,proofUrl || null,new Date().toISOString(),missionId,missionId,missionId,missionId,user.id).run();
       if (!result.meta?.changes) return json({success:false,message:"Tsy misy toerana intsony na tsy misokatra ilay iraka."},409);
-      return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Administrateur."},201);
+      return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Administrateur MDG Earn."},201);
     }
     if (action === "review") {
-      return json({success:false,message:"Administrateur ihany no manamarina ny asa."},403);
+      return json({success:false,message:"Ny Administrateur MDG Earn ihany no mitantana ny fanamarinana ny asa sy ny Mpiasa."},403);
     }
     return json({success:false,message:"Asa angatahina tsy fantatra."},400);
   } catch(error) {
