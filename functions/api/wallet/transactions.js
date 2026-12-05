@@ -29,7 +29,7 @@ export async function onRequestGet({ request, env }) {
 
     const tokenHash = await hashToken(match[1]);
     const user = await env.DB.prepare(`
-      SELECT users.id, users.status, users.security_status, wallets.balance_ariary
+      SELECT users.id, users.role, users.status, users.security_status, wallets.balance_ariary
       FROM sessions
       JOIN users ON users.id = sessions.user_id
       LEFT JOIN wallets ON wallets.user_id = users.id
@@ -40,6 +40,10 @@ export async function onRequestGet({ request, env }) {
 
     if (!user || user.status !== "active" || user.security_status !== "clear") {
       return json({ success: false, message: "Tsy mavitrika na tsy voamarina ny kaontinao." }, 403);
+    }
+
+    if (user.role !== "worker") {
+      return json({ success: false, message: "Ny Mpiasa ihany no mahazo mijery ny kitapom-bola." }, 403);
     }
 
     const url = new URL(request.url);
