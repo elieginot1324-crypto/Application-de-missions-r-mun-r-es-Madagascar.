@@ -28,7 +28,7 @@ export async function onRequestGet({ request, env }) {
     }
     result = await env.DB.prepare(`
       SELECT s.id, s.mission_id, s.details, s.proof_url, s.status, s.submitted_at,
-             m.title AS mission_title, m.budget_ariary, m.workers_needed
+             m.title AS mission_title
       FROM submissions s JOIN missions m ON m.id = s.mission_id
       WHERE s.worker_id = ? ORDER BY s.submitted_at DESC LIMIT 100
     `).bind(user.id).all();
