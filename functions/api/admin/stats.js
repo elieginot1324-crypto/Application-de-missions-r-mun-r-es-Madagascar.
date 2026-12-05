@@ -105,7 +105,9 @@ export async function onRequestGet({ request, env }) {
         SELECT
           COUNT(*) AS wallets_count,
           COALESCE(SUM(balance_ariary), 0) AS total_balance
-        FROM wallets
+        FROM wallets w
+        JOIN users u ON u.id = w.user_id
+        WHERE u.role = 'worker'
       `).first(),
 
       env.DB.prepare(`
