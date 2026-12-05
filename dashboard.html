@@ -44,7 +44,8 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <article class="card" id="withdrawalCard" style="grid-column:1/-1" hidden>
 <h2>Hisintona vola</h2>
 <p>Afaka mangataka fisintonana manomboka amin'ny 8 000 Ar ianao. Misy sarany 500 Ar, ka ny ambiny no halefa amin'ny kaontinao finday rehefa voamarina sy voaloan'ny Administrateur.</p>
-<form id="withdrawalForm" class="withdrawal-form">
+<p class="muted" role="status">Mbola tsy misokatra ny fisintonam-bola. Tsy misy fangatahana raisina ary tsy misy vola esorina amin'ny kitapom-bolanao amin'izao fotoana izao. Haseho eto ny tantara raha efa nisy fangatahana taloha.</p>
+<form id="withdrawalForm" class="withdrawal-form" hidden>
 <label style="display:grid;gap:6px;font-weight:700;font-size:13px">Vola angatahina (Ar)
 <input id="withdrawalAmount" type="number" min="8000" max="100000000" step="1" required inputmode="numeric" placeholder="8000" style="padding:12px;border:1px solid #cbd9d0;border-radius:9px;font:inherit">
 </label>
