@@ -13,11 +13,11 @@ async function getAdmin(request, env) {
   const match = cookie.match(/(?:^|;\s*)me_session=([a-f0-9]{64})(?:;|$)/);
   if (!match) return null;
   const admin = await env.DB.prepare(`
-    SELECT users.id, users.role, users.status
+    SELECT users.id, users.role, users.status, users.security_status
     FROM sessions JOIN users ON users.id = sessions.user_id
     WHERE sessions.token_hash = ? AND sessions.expires_at > ? LIMIT 1
   `).bind(await hashToken(match[1]), new Date().toISOString()).first();
-  return admin && admin.role === "admin" && admin.status === "active" ? admin : null;
+  return admin && admin.role === "admin" && admin.status === "active" && admin.security_status === "clear" ? admin : null;
 }
 export async function onRequestGet({ request, env }) {
   try {
@@ -47,6 +47,12 @@ export async function onRequestPost({ request, env }) {
     const note = String(data.note || "").trim().slice(0, 1000);
     if (!Number.isSafeInteger(id) || id < 1 || !["publish","reject"].includes(action)) {
       return json({ success:false, message:"Tsy mety ny fangatahana." }, 400);
+    }
+    if (action === "publish") {
+      return json({
+        success:false,
+        message:"Tsy mbola azo avoaka ny iraka: mbola tsy misy rafitra escrow sy fanamarinana fidiram-bola mifandray amin'ny Wallet. Ajanona aloha ny famoahana mba hiarovana ny Mpanjifa sy ny Mpiasa."
+      }, 409);
     }
     if (action === "publish" && (data.funding_confirmed !== true || note.length < 8)) {
       return json({ success:false, message:"Tsy maintsy hamafisina fa voaray sy voamarina ny famatsiam-bola, ary asiana fanamarihana." }, 400);
