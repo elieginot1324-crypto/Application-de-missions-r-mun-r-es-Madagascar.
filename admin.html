@@ -247,6 +247,14 @@
       </article>
     </section>
 
+    <section class="welcome">
+      <h2>Fijerena firafitry ny tahiry</h2>
+      <p class="stat-status">Fijerena fotsiny ny firafitry ny D1: users, Wallet, missions, job requests, hafatra ary migrations. Tsy manova angona ity.</p>
+      <button id="loadDatabaseSchema" type="button">Hijery ny firafitry ny tahiry</button>
+      <p id="databaseSchemaStatus" class="stat-status" aria-live="polite"></p>
+      <pre id="databaseSchemaOutput" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f8f5;border:1px solid #e0e9e4;border-radius:10px;padding:14px;font-size:12px;max-height:420px;overflow:auto"></pre>
+    </section>
+
     <div class="notice">
       Ity dia endrika fototra aloha. Hampifandraisina amin'ny angona sy ny API voaaro amin'ny kaonty administrateur ireo fizarana.
     </div>
@@ -517,5 +525,28 @@ async function loadPendingMembers() {
 
 loadPendingMembers();
 
+
+document.getElementById("loadDatabaseSchema").addEventListener("click", async () => {
+  const button = document.getElementById("loadDatabaseSchema");
+  const status = document.getElementById("databaseSchemaStatus");
+  const output = document.getElementById("databaseSchemaOutput");
+  button.disabled = true;
+  status.textContent = "Eo am-pakana ny firafitry ny tahiry...";
+  output.textContent = "";
+  try {
+    const response = await fetch("/api/admin/database-schema", {
+      credentials: "same-origin",
+      cache: "no-store"
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) throw new Error(result.message || "Tsy afaka naka ny firafitry ny tahiry.");
+    output.textContent = JSON.stringify(result.schema, null, 2);
+    status.textContent = "Vita ny fijerena. Tsy nisy angona novaina.";
+  } catch (error) {
+    status.textContent = error.message || "Tsy afaka nifandray tamin'ny D1.";
+  } finally {
+    button.disabled = false;
+  }
+});
 </script></body>
 </html>
