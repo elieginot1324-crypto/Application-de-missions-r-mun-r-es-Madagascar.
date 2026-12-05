@@ -52,7 +52,7 @@ export async function onRequestPost({request,env}){
   if(!upd.meta?.changes)return json({success:false,message:"Niova ny satan'ilay fangatahana na tsy azo atao intsony io hetsika io."},409);
   await env.DB.batch([
    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,'job_request',?,?)").bind(admin.id,"job_request_"+action,id,note||""),
-   env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(current.client_id,"Nohavaozina ny fangatahanao",action==="proposal_sent"?"Nandefa tolo-kevitra ny Administrateur. Jereo ny tetibola ary valio ao amin'ny kaontinao.":action==="declined"?"Nolavina ny fangatahanao. "+note:"Eo am-pandinihana ny fangatahanao ny Administrateur. "+note)
+   env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(current.client_id,"Nohavaozina ny fangatahanao",action==="proposal_sent"?"Nandefa tolo-kevitra ny Administrateur. Jereo ny tetibola ary valio ao amin'ny kaontinao.":action==="declined"?"Nolavina ny fangatahanao. Jereo ny sata ao amin'ny kaontinao.":"Eo am-pandinihana ny fangatahanao ny Administrateur.")
   ]);
   return json({success:true,message:"Voatahiry ny fanavaozana."});
  }catch(e){console.error("ADMIN_JOB_REQUEST_ACTION",e);return json({success:false,message:"Nisy olana tamin'ny fikarakarana fangatahana."},500);}
