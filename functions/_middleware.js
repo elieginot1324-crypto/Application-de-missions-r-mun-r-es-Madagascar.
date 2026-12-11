@@ -22,6 +22,13 @@ export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
 
+  // Aza aseho ho rakitra statika ny loharano anatiny sy ny migrations.
+  const privateAsset = url.pathname === "/AUDIT_INITIAL_2026-12-03.md" ||
+    url.pathname === "/README.md" ||
+    url.pathname.startsWith("/migrations/") ||
+    url.pathname.startsWith("/functions/");
+  if (privateAsset) return new Response("Not Found", { status: 404, headers: { "Cache-Control": "no-store" } });
+
   const isAdminPage = url.pathname === "/admin.html";
   const isAdminApi = url.pathname.startsWith("/api/admin/");
   const isApi = url.pathname.startsWith("/api/");
