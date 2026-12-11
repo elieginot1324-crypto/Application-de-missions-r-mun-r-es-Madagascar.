@@ -25,10 +25,35 @@ export async function onRequestPost({request,env}){
   if(!update.meta?.changes)return json({success:false,message:"Efa nisy nikarakara ity asa ity."},409);
   const title=decision==="approved"?"Neken'ny Administrateur ny asanao":decision==="revision"?"Mila fanitsiana ny asanao":"Nolavin'ny Administrateur ny asanao";
   const message=decision==="approved"?"Neken'ny Administrateur ny asa ho an'ny iraka: "+submission.mission_title+". Mbola miankina amin'ny fanamarinana ny fepetra fandoavana ny valisoa.":decision==="revision"?"Angatahin'ny Administrateur ny fanitsiana: "+note:"Nolavin'ny Administrateur ny asa. Antony: "+note;
-  await env.DB.batch([
+  const reviewStatements = [
    env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(submission.worker_id,title,message),
    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,'submission',?,?)").bind(admin.id,"admin_submission_"+decision,id,note||"Fanamarinana nataon'ny Administrateur")
-  ]);
+  ];
+  if (decision === "approved") {
+   reviewStatements.push(
+    env.DB.prepare(`UPDATE referrals SET status='verified'
+      WHERE referred_user_id=? AND status='pending'
+        AND (SELECT COUNT(*) FROM submissions WHERE worker_id=? AND status='approved')=1
+        AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='worker' AND status='active' AND security_status='clear')
+        AND EXISTS(SELECT 1 FROM users r JOIN referrals x ON x.referrer_id=r.id WHERE x.referred_user_id=? AND r.role='worker' AND r.status='active' AND r.security_status='clear')`).bind(submission.worker_id,submission.worker_id,submission.worker_id,submission.worker_id),
+    env.DB.prepare(`INSERT INTO wallet_transactions(user_id,amount_ariary,direction,type,description,status,operation_key)
+      SELECT r.referrer_id,r.bonus_ariary,'credit','referral_bonus','Bonus fanasana Mpiasa — nahavita ny iraka voalohany','confirmed','referral:'||r.id
+      FROM referrals r JOIN users a ON a.id=r.referrer_id JOIN users b ON b.id=r.referred_user_id
+      WHERE r.referred_user_id=? AND r.status='verified'
+        AND a.role='worker' AND a.status='active' AND a.security_status='clear'
+        AND b.role='worker' AND b.status='active' AND b.security_status='clear'
+        AND NOT EXISTS(SELECT 1 FROM wallet_transactions w WHERE w.operation_key='referral:'||r.id)`).bind(submission.worker_id),
+    env.DB.prepare(`UPDATE wallets SET balance_ariary=balance_ariary+(
+      SELECT w.amount_ariary FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id
+      WHERE r.referred_user_id=? AND w.user_id=wallets.user_id AND w.type='referral_bonus'
+      ),updated_at=CURRENT_TIMESTAMP
+      WHERE user_id IN(SELECT w.user_id FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id WHERE r.referred_user_id=? AND w.type='referral_bonus')
+      AND EXISTS(SELECT 1 FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id WHERE r.referred_user_id=? AND w.user_id=wallets.user_id AND w.type='referral_bonus')`).bind(submission.worker_id,submission.worker_id,submission.worker_id),
+    env.DB.prepare(`UPDATE referrals SET status='paid' WHERE referred_user_id=? AND status='verified'
+      AND EXISTS(SELECT 1 FROM wallet_transactions w WHERE w.operation_key='referral:'||referrals.id AND w.type='referral_bonus')`).bind(submission.worker_id)
+   );
+  }
+  await env.DB.batch(reviewStatements);
   return json({success:true,message:decision==="approved"?"Nekena ny asa. Tsy midika ho famindrana vola izany.":decision==="revision"?"Naverina amin'ny Mpiasa hanitsiany ny asa.":"Nolavina ny asa ary nampandrenesina ny Mpiasa."});
  }catch(error){console.error("ADMIN_SUBMISSION_REVIEW_ERROR:",error);return json({success:false,message:"Nisy olana tamin'ny fanamarinana ny asa."},500);}
 }
