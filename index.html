@@ -1004,6 +1004,45 @@
       .withdraw-method { flex: 1 1 auto; }
     }
 
+    .referral-highlight {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      max-width: 560px;
+      margin-top: 13px;
+      padding: 14px 17px;
+      border: 1px solid rgba(230,185,76,.65);
+      border-left: 6px solid #e6b94c;
+      border-radius: 15px;
+      background: rgba(255,255,255,.96);
+      box-shadow: 0 8px 22px rgba(15,70,48,.09);
+    }
+    .referral-highlight-icon {
+      flex: 0 0 42px;
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: #fff5d9;
+      font-size: 23px;
+    }
+    .referral-highlight-copy { display: grid; gap: 4px; }
+    .referral-highlight-copy strong {
+      color: #075c40;
+      font-size: 16px;
+      line-height: 1.25;
+    }
+    .referral-highlight-copy span {
+      color: #66756e;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    @media (max-width: 700px) {
+      .referral-highlight { margin-top: 11px; padding: 12px; }
+      .referral-highlight-copy strong { font-size: 14px; }
+    }
+
     .games-entry {
       display: block;
       margin-top: 28px;
@@ -1209,6 +1248,20 @@
               </span>
               <span class="withdraw-method">
                 <img class="withdraw-logo mvola-logo" src="https://pbs.twimg.com/media/EtpKyXwXIAgqCs7.jpg" alt="Logo officiel MVola">
+              </span>
+            </div>
+          </div>
+
+          <div class="referral-highlight" aria-label="Bonus fanasana namana">
+            <div class="referral-highlight-icon" aria-hidden="true">🎁</div>
+            <div class="referral-highlight-copy">
+              <strong data-mg="MANASÀ NAMANA, MAHAZO BONUS 1 000 Ar"
+                      data-fr="INVITEZ DES AMIS, RECEVEZ 1 000 Ar DE BONUS">
+                MANASÀ NAMANA, MAHAZO BONUS 1 000 Ar
+              </strong>
+              <span data-mg="Mbola eo am-panomanana ny rafitra fanasana sy ny fandoavana bonus. Hampahafantarina eto ny fepetra rehefa misokatra."
+                    data-fr="Le système d’invitation et de versement des bonus est en préparation. Les conditions seront publiées ici lors de son ouverture.">
+                Mbola eo am-panomanana ny rafitra fanasana sy ny fandoavana bonus. Hampahafantarina eto ny fepetra rehefa misokatra.
               </span>
             </div>
           </div>
