@@ -216,6 +216,23 @@
       <div id="jobRequestsList" class="menu"></div>
       <button id="refreshJobRequests" type="button" style="margin-top:14px;background:#087c54;color:#fff;border:0;border-radius:9px;padding:11px 15px;font-weight:700;cursor:pointer">Havaozy ny fangatahana</button>
     </section>
+
+    <section class="welcome">
+      <h2>Hafatra avy amin’ny Mpanjifa</h2>
+      <p class="stat-status">Fifandraisana manokana amin’ny Mpanjifa ihany. Tsy misy hafatra alefa mivantana amin’ny Mpiasa.</p>
+      <div class="grid">
+        <div><p id="adminConversationsStatus" class="stat-status">Miandry ny resaka...</p><div id="adminConversationsList" class="menu"></div></div>
+        <div>
+          <h3 id="adminConversationTitle">Safidio ny Mpanjifa</h3>
+          <div id="adminMessagesList" style="display:grid;gap:10px;margin:12px 0"></div>
+          <form id="adminMessageForm">
+            <textarea id="adminMessageInput" maxlength="3000" required placeholder="Soraty eto ny valinteninao" style="width:100%;min-height:90px"></textarea>
+            <button type="submit">Alefa ny hafatra</button>
+          </form>
+          <p id="adminMessageStatus" class="stat-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
     <section class="menu">
       <article class="item">
         <h2>Famintinana</h2>
@@ -445,6 +462,63 @@ async function actOnJobRequest(id,action,note,budget,workers){
 document.getElementById("refreshJobRequests").addEventListener("click",loadAdminJobRequests);
 loadAdminJobRequests();
 
+
+
+let activeMessageClientId=null;
+async function loadAdminConversations(){
+ const status=document.getElementById("adminConversationsStatus");
+ const list=document.getElementById("adminConversationsList");
+ try{
+  const response=await fetch("/api/messages",{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();
+  if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka ny resaka.");
+  const items=result.conversations||[];list.replaceChildren();
+  status.textContent=items.length?items.length+" resaka":"Mbola tsy misy hafatra avy amin’ny Mpanjifa.";
+  for(const item of items){
+   const button=document.createElement("button");button.type="button";
+   button.style.cssText="display:block;width:100%;text-align:left;background:#fff;color:#18352b;border:1px solid #dce8e0;border-radius:10px;padding:12px;margin:0 0 8px";
+   const name=document.createElement("strong");name.textContent=item.client_name||("Mpanjifa #"+item.client_id);
+   const preview=document.createElement("div");preview.textContent=(item.unread_count?item.unread_count+" vaovao · ":"")+(item.last_message||"");
+   preview.style.cssText="font-size:13px;color:#60736a;margin-top:5px";
+   button.append(name,preview);button.addEventListener("click",()=>openAdminConversation(item.client_id,item.client_name));
+   list.append(button);
+  }
+ }catch(error){status.textContent=error.message||"Tsy afaka naka ny resaka.";}
+}
+async function openAdminConversation(clientId,clientName){
+ activeMessageClientId=Number(clientId);
+ document.getElementById("adminConversationTitle").textContent="Resaka amin’i "+(clientName||("Mpanjifa #"+clientId));
+ const list=document.getElementById("adminMessagesList"),status=document.getElementById("adminMessageStatus");
+ list.textContent="Eo am-pakana...";
+ try{
+  const mark=await fetch("/api/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"mark_read",client_id:activeMessageClientId})});
+  const markResult=await mark.json();if(!mark.ok||!markResult.success)throw new Error(markResult.message||"Tsy afaka nanamarika ny hafatra.");
+  const response=await fetch("/api/messages?client_id="+encodeURIComponent(activeMessageClientId),{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka ny hafatra.");
+  list.replaceChildren();
+  for(const item of (result.messages||[])){
+   const card=document.createElement("article");card.style.cssText="background:#fff;border:1px solid #e0e9e4;border-radius:10px;padding:12px";
+   const who=document.createElement("strong");who.textContent=item.sender_role==="admin"?"Administrateur":"Mpanjifa";
+   const body=document.createElement("p");body.textContent=item.message||"";body.style.whiteSpace="pre-wrap";
+   const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at).toLocaleString("fr-FR"):"";
+   card.append(who,body,date);list.append(card);
+  }
+  if(!result.messages||!result.messages.length)list.textContent="Mbola tsy misy hafatra.";
+  status.textContent="";await loadAdminConversations();
+ }catch(error){list.textContent=error.message||"Tsy afaka naka ny hafatra.";}
+}
+document.getElementById("adminMessageForm").addEventListener("submit",async event=>{
+ event.preventDefault();const input=document.getElementById("adminMessageInput"),status=document.getElementById("adminMessageStatus"),button=event.submitter;
+ if(!activeMessageClientId){status.textContent="Safidio aloha ny Mpanjifa.";return;}
+ if(button.disabled)return;button.disabled=true;status.textContent="Alefa...";
+ try{
+  const response=await fetch("/api/messages",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({client_id:activeMessageClientId,message:input.value})});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy voaray ny hafatra.");
+  input.value="";status.textContent=result.message;await openAdminConversation(activeMessageClientId,document.getElementById("adminConversationTitle").textContent.replace(/^Resaka amin’i /,""));
+ }catch(error){status.textContent=error.message||"Tsy voaray ny hafatra.";}
+ finally{button.disabled=false;}
+});
+loadAdminConversations();
 
 async function loadPendingMissions() {
   const status = document.getElementById("pendingMissionStatus");
