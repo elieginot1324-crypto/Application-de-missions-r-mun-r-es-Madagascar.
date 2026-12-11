@@ -2114,7 +2114,8 @@
           email: authEmail.value.trim(),
           phone: authPhone.value.trim(),
           password: authPassword.value,
-          role: authRole.value
+          role: authRole.value,
+          referral_code: authRole.value === "worker" ? (new URLSearchParams(window.location.search).get("ref") || "") : ""
         }
       );
 
