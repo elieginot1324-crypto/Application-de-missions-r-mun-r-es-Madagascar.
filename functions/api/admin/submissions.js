@@ -48,9 +48,9 @@ export async function onRequestPost({request,env}){
       WHERE r.referred_user_id=? AND w.user_id=wallets.user_id AND w.type='referral_bonus'
       ),updated_at=CURRENT_TIMESTAMP
       WHERE user_id IN(SELECT w.user_id FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id WHERE r.referred_user_id=? AND w.type='referral_bonus')
-      AND EXISTS(SELECT 1 FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id WHERE r.referred_user_id=? AND w.user_id=wallets.user_id AND w.type='referral_bonus')`).bind(submission.worker_id,submission.worker_id,submission.worker_id),
+      AND EXISTS(SELECT 1 FROM wallet_transactions w JOIN referrals r ON w.operation_key='referral:'||r.id WHERE r.referred_user_id=? AND w.user_id=wallets.user_id AND w.type='referral_bonus') AND changes()>0`).bind(submission.worker_id,submission.worker_id,submission.worker_id),
     env.DB.prepare(`UPDATE referrals SET status='paid' WHERE referred_user_id=? AND status='verified'
-      AND EXISTS(SELECT 1 FROM wallet_transactions w WHERE w.operation_key='referral:'||referrals.id AND w.type='referral_bonus')`).bind(submission.worker_id)
+      AND EXISTS(SELECT 1 FROM wallet_transactions w WHERE w.operation_key='referral:'||referrals.id AND w.type='referral_bonus') AND changes()>0`).bind(submission.worker_id)
    );
   }
   await env.DB.batch(reviewStatements);
