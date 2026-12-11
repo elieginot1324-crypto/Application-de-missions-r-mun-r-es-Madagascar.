@@ -51,6 +51,17 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <div class="grid"><div><label for="budget">Tetibola kasaina (Ar)</label><input id="budget" type="number" min="1000" max="100000000" step="1" required></div><div><label for="deadline">Daty farany</label><input id="deadline" type="date"></div></div>
 <button type="submit">Alefa amin’ny Administrateur</button></form><div id="createStatus" class="status"></div>
 <h2>Ny fangatahako</h2><div id="clientRequestList" class="grid"></div>
+<div class="panel" style="margin-top:18px">
+<h2>Hafatra amin’ny Administrateur</h2>
+<p class="muted">Eto ianao no mifandray mivantana amin’ny Administrateur momba ny fangatahanao. Tsy hitan’ny Mpiasa ireo hafatra ireo.</p>
+<div id="clientMessagesStatus" class="status" aria-live="polite">Miandry ny hafatra...</div>
+<div id="clientMessagesList" class="grid" aria-live="polite"></div>
+<form id="clientMessageForm">
+<label for="clientMessageInput">Hafatra vaovao</label>
+<textarea id="clientMessageInput" required maxlength="3000" placeholder="Soraty eto ny hafatrao..."></textarea>
+<button type="submit">Alefa ny hafatra</button>
+</form>
+</div>
 </section>
 <section id="workerMissions" class="panel hidden"><h2>Iraka misokatra</h2><div id="missionList" class="grid"></div></section>
 <section id="mySubmissions" class="panel hidden"><h2>Asa nalefako</h2><div id="mySubmissionList" class="grid"></div></section>
@@ -76,6 +87,7 @@ async function load() {
    $("intro").textContent="Alefaso amin’ny Administrateur ny asa na tetikasa. Izy no handamina ny fifanarahana sy ny Mpiasa.";
    $("clientCreate").classList.remove("hidden");
    await loadClientRequests();
+   await loadClientMessages();
   } else if(currentUser.role==="worker") {
    $("intro").textContent="Jereo ny iraka misokatra, fidio izay mifanaraka aminao, ary alefaso ny asa vita.";
    $("workerMissions").classList.remove("hidden");
@@ -110,6 +122,36 @@ async function respondToProposal(id,action){
  if(!confirm(action==="accept_proposal"?"Manaiky ny tetibola nifanarahana ve ianao?":"Mandà ny tolo-kevitra ve ianao?"))return;
  try{const r=await api("/api/job-requests",{method:"POST",body:JSON.stringify({request_id:id,action})});$("createStatus").textContent=r.message;await loadClientRequests();}catch(e){alert(e.message);}
 }
+
+
+async function loadClientMessages(){
+ const status=$("clientMessagesStatus"),list=$("clientMessagesList");
+ try{
+  await api("/api/messages",{method:"POST",body:JSON.stringify({action:"mark_read"})});
+  const result=await api("/api/messages");
+  list.replaceChildren();
+  const items=result.messages||[];
+  status.textContent=items.length?items.length+" hafatra":"Mbola tsy misy hafatra. Afaka manoratra eto ianao.";
+  for(const item of items){
+   const card=document.createElement("article");card.className="card";
+   const heading=document.createElement("strong");heading.textContent=item.sender_role==="client"?"Ianao":"Administrateur";
+   const body=document.createElement("p");body.textContent=item.message||"";body.style.whiteSpace="pre-wrap";
+   const date=document.createElement("small");date.textContent=item.created_at?new Date(item.created_at).toLocaleString("fr-FR"):"";
+   card.append(heading,body,date);list.append(card);
+  }
+ }catch(error){status.textContent=error.message||"Tsy afaka naka ny hafatra.";}
+}
+$("clientMessageForm").addEventListener("submit",async event=>{
+ event.preventDefault();
+ const button=event.submitter,input=$("clientMessageInput"),status=$("clientMessagesStatus");
+ if(button.disabled)return;
+ button.disabled=true;status.textContent="Alefa...";
+ try{
+  const result=await api("/api/messages",{method:"POST",body:JSON.stringify({message:input.value})});
+  input.value="";status.textContent=result.message;await loadClientMessages();
+ }catch(error){status.textContent=error.message||"Tsy voaray ny hafatra.";}
+ finally{button.disabled=false;}
+});
 
 async function loadMissions(){
  try{
