@@ -1,6 +1,6 @@
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}
 async function hashToken(token){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));return Array.from(new Uint8Array(digest)).map(b=>b.toString(16).padStart(2,"0")).join("");}
-async function getUser(request,env){const cookie=request.headers.get("Cookie")||"",match=cookie.match(/(?:^|;\\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!match)return null;return env.DB.prepare("SELECT u.id,u.role,u.status,u.security_status FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1").bind(await hashToken(match[1]),new Date().toISOString()).first();}
+async function getUser(request,env){const cookie=request.headers.get("Cookie")||"",match=cookie.match(/(?:^|;\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!match)return null;return env.DB.prepare("SELECT u.id,u.role,u.status,u.security_status FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>? LIMIT 1").bind(await hashToken(match[1]),new Date().toISOString()).first();}
 function makeCode(){return Array.from(crypto.getRandomValues(new Uint8Array(8))).map(b=>b.toString(16).padStart(2,"0")).join("").toUpperCase();}
 export async function onRequestGet({request,env}){
  try{
