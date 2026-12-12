@@ -28,7 +28,7 @@ export async function onRequestPost({request,env}){
   if(!Number.isSafeInteger(missionId)||missionId<1)return json({success:false,message:"Laharana mission tsy mety."},400);
   if(action==="assign"||action==="replace"){
    const workerId=Number(d.worker_id),pay=Number(d.worker_pay_ariary),note=String(d.admin_note||"").trim().slice(0,1000);
-   if(!Number.isSafeInteger(workerId)||workerId<1||!Number.isSafeInteger(pay)||pay<0)return json({success:false,message:"Tsy mety ny mpiasa na ny karama."},400);
+   if(!Number.isSafeInteger(workerId)||workerId<1||!Number.isSafeInteger(pay)||pay<1000)return json({success:false,message:"Tsy mety ny mpiasa na ny karama."},400);
    const mission=await env.DB.prepare("SELECT id,budget_ariary,status FROM missions WHERE id=? AND status='open' LIMIT 1").bind(missionId).first();
    if(!mission)return json({success:false,message:"Ny mission dia tsy maintsy efa navoaka ary mbola misokatra."},409);
    if(pay>Math.floor(Number(mission.budget_ariary)*0.9))return json({success:false,message:"Tsy tokony hihoatra ny 90% amin'ny tetibola nifanarahana ny karaman'ny Mpiasa; tazonina ny komisiona 10%."},400);
