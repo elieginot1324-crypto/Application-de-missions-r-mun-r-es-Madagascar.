@@ -50,9 +50,11 @@ export async function onRequestPost({request,env}){
    const payment=await env.DB.prepare("SELECT id,job_request_id,amount_ariary,status FROM client_payments WHERE id=? LIMIT 1").bind(id).first();
    if(!payment||payment.status!=="pending")return json({success:false,message:"Tsy misy fandoavana miandry fanamarinana."},409);
    if(action==="confirm"){
-    const request=await env.DB.prepare("SELECT agreed_budget_ariary,status FROM job_requests WHERE id=? LIMIT 1").bind(payment.job_request_id).first();
+    const request=await env.DB.prepare("SELECT agreed_budget_ariary,status,client_id FROM job_requests WHERE id=? LIMIT 1").bind(payment.job_request_id).first();
     if(!request||!["accepted","converted"].includes(request.status)||Number(request.agreed_budget_ariary)!==Number(payment.amount_ariary))
      return json({success:false,message:"Tsy mifanaraka amin'ny fifanarahana ny fandoavana."},409);
+    const existing=await env.DB.prepare("SELECT id FROM client_payments WHERE job_request_id=? AND status='confirmed' AND id<>? LIMIT 1").bind(payment.job_request_id,id).first();
+    if(existing)return json({success:false,message:"Efa misy fandoavana voamarina ho an'ity fangatahana ity."},409);
    }
    const status=action==="confirm"?"confirmed":"rejected";
    const upd=await env.DB.prepare("UPDATE client_payments SET status=?,admin_note=COALESCE(?,admin_note),confirmed_by=?,confirmed_at=datetime('now') WHERE id=? AND status='pending'")
@@ -60,6 +62,9 @@ export async function onRequestPost({request,env}){
    if(!upd.meta?.changes)return json({success:false,message:"Efa nisy nikarakara ity fandoavana ity."},409);
    await env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,?,?,?,?)")
     .bind(admin.id,"client_payment_"+status,"client_payment",id,note||("Payment "+status)).run();
+   const owner=await env.DB.prepare("SELECT client_id FROM client_payments WHERE id=?").bind(id).first();
+   if(owner)await env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)")
+    .bind(owner.client_id,status==="confirmed"?"Voamarina ny fandoavanao":"Mila fanitsiana ny porofo fandoavanao",status==="confirmed"?"Voamarina ny fandoavanao. Hanohy ny fikarakarana ny iraka ny Administrateur.":"Tsy nekena ny porofo fandoavanao. Hifandray aminao ny Administrateur.").run();
    return json({success:true,message:status==="confirmed"?"Voamarina ny fandoavana. Afaka omanina ny mission.":"Nolavina ny porofo fandoavana."});
   }
   return json({success:false,message:"Hetsika tsy fantatra."},400);
