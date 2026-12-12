@@ -40,6 +40,15 @@ button.is-loading::before{content:"";display:inline-block;width:14px;height:14px
 <article class="card balance" id="balanceCard"><div class="label">Vola ao amin'ny kitapom-bolanao</div><div class="amount" id="balance">0 Ar</div><p>Ny vola aseho eto dia ny vola voarakitra ao amin'ny kaontinao.</p></article>
 <article class="card"><div class="label">Karazana kaonty</div><h2 id="role">Mpiasa</h2><span class="role">Kaonty mavitrika</span></article>
 <article class="card" id="profile"><h2>Mombamomba ahy</h2><p id="email"></p><p id="phone"></p></article>
+<article class="card" id="referralCard" style="grid-column:1/-1" hidden>
+<h2>Asao ny namanao — mahazoa 1 000 Ar</h2>
+<p>Ny Mpiasa ihany no afaka manasa Mpiasa vaovao. Hahazo bonus 1 000 Ar ianao rehefa voamarina ny kaontiny, vitany ny iraka voalohany ary neken'ny Administrateur ny asa.</p>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
+<input id="referralLink" readonly aria-label="Rohy fanasana" style="flex:1;min-width:220px;padding:12px;border:1px solid #cbd9d0;border-radius:9px;background:#f8fbf9">
+<button id="referralCopy" type="button" style="background:#087c54;color:#fff;padding:10px 14px;border:0;border-radius:9px;font-weight:700">Adikao ny rohy</button>
+</div>
+<p id="referralStatus" role="status" aria-live="polite" style="margin-top:10px">Eo am-pakana...</p><p id="referralStats" style="margin-top:6px"></p>
+</article>
 <article class="card" id="missionsCard"><h2>Iraka sy asa</h2><p>Ny Mpiasa no mijery iraka misokatra; ny Mpanjifa kosa mandefa fangatahana asa amin'ny Administrateur.</p><p style="margin-top:12px"><a href="/missions.html" style="display:inline-block;background:#087c54;color:#fff;padding:10px 14px;border-radius:9px">Hiditra amin'ny iraka</a></p></article>
 <article class="card" id="withdrawalCard" style="grid-column:1/-1" hidden>
 <h2>Hisintona vola</h2>
@@ -103,6 +112,7 @@ async function loadDashboard(){
   if(u.role === "worker") loadSubmissions();
   if(u.role === "worker") loadWalletTransactions();
   if(u.role === "worker") loadWithdrawals();
+  if(u.role === "worker") loadReferrals();
  }catch(e){loading.hidden=true;error.textContent=e.message||"Nisy olana. Avereno andramana.";}
 }
 
@@ -113,6 +123,15 @@ withdrawalAmount.addEventListener("input",()=>{
  const amount=Number(withdrawalAmount.value||0);
  withdrawalEstimate.textContent="Ho raisina: "+Math.max(0,amount-500).toLocaleString("fr-FR")+" Ar (sarany 500 Ar)";
 });
+async function loadReferrals(){
+ const card=document.getElementById("referralCard"),status=document.getElementById("referralStatus"),link=document.getElementById("referralLink");card.hidden=false;
+ try{const r=await fetch("/api/referrals",{credentials:"same-origin",cache:"no-store"}),d=await r.json();if(!r.ok||!d.success)throw new Error(d.message||"Tsy afaka naka ny rohy fanasana.");
+ link.value=d.referral_url;document.getElementById("referralStats").textContent="Olona nasaina: "+Number(d.stats.total||0)+" · Miandry fepetra: "+Number(d.stats.pending||0)+" · Bonus azo: "+Number(d.stats.paid||0)+" × 1 000 Ar";
+ status.textContent="Vonona ny rohy fanasanao. Tsy azo ny bonus raha tsy vita sy nekena ny iraka voalohany.";
+ }catch(e){status.textContent=e.message||"Tsy afaka naka ny rohy fanasana.";}
+}
+document.getElementById("referralCopy").addEventListener("click",async()=>{const link=document.getElementById("referralLink"),status=document.getElementById("referralStatus");try{await navigator.clipboard.writeText(link.value);status.textContent="Voadika ny rohy fanasana. Alefaso amin'ny namanao!";}catch{link.focus();link.select();status.textContent="Safidio sy adikao amin'ny tanana ilay rohy.";}});
+
 async function loadWithdrawals(){
  const status=document.getElementById("withdrawalHistoryStatus");
  const list=document.getElementById("withdrawalHistoryList");
