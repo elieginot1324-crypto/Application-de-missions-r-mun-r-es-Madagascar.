@@ -1,7 +1,7 @@
 function json(data,status=200){return Response.json(data,{status,headers:{"Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});}
 async function hashToken(token){const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));return Array.from(new Uint8Array(d)).map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function getAdmin(request,env){
- const m=(request.headers.get("Cookie")||"").match(/(?:^|;\\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!m)return null;
+ const m=(request.headers.get("Cookie")||"").match(/(?:^|;\s*)me_session=([a-f0-9]{64})(?:;|$)/);if(!m)return null;
  const u=await env.DB.prepare("SELECT users.id,users.role,users.status,users.security_status FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>? LIMIT 1").bind(await hashToken(m[1]),new Date().toISOString()).first();
  return u&&u.role==="admin"&&u.status==="active"&&u.security_status==="clear"?u:null;
 }
