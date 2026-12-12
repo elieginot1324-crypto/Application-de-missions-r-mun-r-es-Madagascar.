@@ -38,6 +38,7 @@ export async function onRequestPost({request,env}){
    if(current&&action!=="replace")return json({success:false,message:"Efa misy Mpiasa voatendry. Ampiasao ny fanoloana raha tena ilaina."},409);
    if(!current&&action==="replace")return json({success:false,message:"Tsy misy Mpiasa teo aloha hosoloina."},409);
    if(current&&Number(current.worker_id)===workerId)return json({success:false,message:"Io Mpiasa io ihany no efa voatendry."},409);
+   if(current&&note.length<5)return json({success:false,message:"Lazao mazava ny antony hanoloana ilay Mpiasa."},400);
    const inProgress=await env.DB.prepare("SELECT id,status FROM submissions WHERE mission_id=? AND status IN ('submitted','approved') LIMIT 1").bind(missionId).first();
    if(inProgress)return json({success:false,message:"Misy asa efa nalefa na nekena. Tsy azo soloina ny Mpiasa raha tsy voakarakara aloha ilay submission."},409);
    const statements=[];
