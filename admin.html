@@ -415,11 +415,18 @@ async function loadAdminJobRequests(){
  const status=document.getElementById("jobRequestsStatus"),list=document.getElementById("jobRequestsList");
  status.textContent="Eo am-pakana...";
  try{
-  const response=await fetch("/api/admin/job-requests",{credentials:"same-origin",cache:"no-store"});
+  const [response,paymentResponse]=await Promise.all([
+   fetch("/api/admin/job-requests",{credentials:"same-origin",cache:"no-store"}),
+   fetch("/api/admin/client-payments",{credentials:"same-origin",cache:"no-store"})
+  ]);
   const result=await response.json();
   if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka fangatahana.");
+  const paymentResult=await paymentResponse.json().catch(()=>({success:false}));
+  const payments=paymentResult.success?(paymentResult.payments||[]):[];
+  const byRequest={};for(const p of payments)(byRequest[p.job_request_id]??=[]).push(p);
   const items=result.requests||[];
   status.textContent=items.length?items.length+" fangatahana":"Tsy mbola misy fangatahana.";
+  if(!paymentResult.success)status.textContent+=" · Mila ampiharina ny migration fandoavana 0007.";
   list.replaceChildren();
   const labels={received:"Voaray",in_discussion:"Eo am-piresahana",proposal_sent:"Tolo-kevitra nalefa",accepted:"Neken’ny Mpanjifa",declined:"Nolavina",converted:"Efa nomanina ho mission"};
   for(const item of items){
@@ -429,17 +436,44 @@ async function loadAdminJobRequests(){
    const description=document.createElement("p");description.textContent=item.description||"";
    const note=document.createElement("textarea");note.maxLength=1000;note.placeholder="Fanamarihana anatiny ho an'ny Admin ihany";note.value=item.admin_note||"";
    card.append(title,detail,description,note);
+   const requestPayments=byRequest[item.id]||[];
+   const confirmed=requestPayments.find(p=>p.status==="confirmed"&&Number(p.amount_ariary)===Number(item.agreed_budget_ariary));
+   if(requestPayments.length){
+    const history=document.createElement("div");history.style.cssText="margin:10px 0;padding:10px;background:#f4f8f5;border-radius:8px";
+    const heading=document.createElement("strong");heading.textContent="Fandoavana MVola / Airtel Money";history.append(heading);
+    for(const p of requestPayments){
+     const line=document.createElement("p");line.style.margin="7px 0";
+     const method=p.payment_method==="mvola"?"MVola":"Airtel Money";
+     line.textContent=method+" · "+Number(p.amount_ariary).toLocaleString("fr-FR")+" Ar · Réf: "+p.transaction_reference+" · "+({pending:"Miandry fanamarinana",confirmed:"Voamarina",rejected:"Nolavina"}[p.status]||p.status);
+     history.append(line);
+     if(p.status==="pending"){
+      history.append(makeJobButton("Hamafiso fa tena voaray",()=>reviewClientPayment(p.id,"confirm",note.value)));
+      history.append(makeJobButton("Lavina ny porofo",()=>reviewClientPayment(p.id,"reject",note.value),"#a63a35"));
+     }
+    }
+    card.append(history);
+   }
    if(item.status==="received"){
     card.append(makeJobButton("Atomboka ny fifampiresahana",()=>actOnJobRequest(item.id,"in_discussion",note.value)));
    }else if(item.status==="in_discussion"){
     const budget=document.createElement("input");budget.type="number";budget.min="1000";budget.max="100000000";budget.step="1";budget.placeholder="Tetibola nifanarahana (Ar)";card.append(budget);
     card.append(makeJobButton("Alefa ny tolo-kevitra",()=>actOnJobRequest(item.id,"proposal_sent",note.value,Number(budget.value))));
     card.append(makeJobButton("Lavina",()=>actOnJobRequest(item.id,"declined",note.value),"#a63a35"));
-   }else if(item.status==="proposal_sent"){
-    card.append(makeJobButton("Lavina",()=>actOnJobRequest(item.id,"declined",note.value),"#a63a35"));
-   }else if(item.status==="accepted"){
-    const workers=document.createElement("input");workers.type="number";workers.min="1";workers.max="1000";workers.step="1";workers.value="1";workers.placeholder="Isan’ny Mpiasa";card.append(workers);
-    card.append(makeJobButton("Manomana mission miandry fanamarinana",()=>actOnJobRequest(item.id,"convert",note.value,Number(item.agreed_budget_ariary),Number(workers.value))));
+   }else if(item.status==="accepted"||item.status==="converted"){
+    if(paymentResult.success&&!confirmed&&!requestPayments.some(p=>p.status==="pending")&&item.status==="accepted"){
+     const method=document.createElement("select");method.innerHTML='<option value="mvola">MVola</option><option value="airtel_money">Airtel Money</option>';
+     const amount=document.createElement("input");amount.type="number";amount.min="1000";amount.value=String(item.agreed_budget_ariary||"");amount.placeholder="Vola voaray (Ar)";
+     const phone=document.createElement("input");phone.type="tel";phone.placeholder="Laharana nandefa vola (tsy voatery)";
+     const reference=document.createElement("input");reference.type="text";reference.maxLength=120;reference.placeholder="Référence de transaction";
+     card.append(document.createElement("hr"),document.createTextNode("Firaketana ny fandoavana (Admin):"),method,amount,phone,reference);
+     card.append(makeJobButton("Raketo ho miandry fanamarinana",()=>recordClientPayment(item.id,method.value,Number(amount.value),phone.value,reference.value,note.value)));
+    }
+    if(confirmed&&item.status==="accepted"){
+     const workers=document.createElement("input");workers.type="number";workers.min="1";workers.max="1000";workers.step="1";workers.value="1";workers.placeholder="Isan’ny Mpiasa";card.append(workers);
+     card.append(makeJobButton("Manomana mission (efa voamarina ny vola)",()=>actOnJobRequest(item.id,"convert",note.value,Number(item.agreed_budget_ariary),Number(workers.value))));
+    }else if(item.status==="accepted"){
+     const warning=document.createElement("p");warning.textContent="Tsy mbola azo omanina ny mission: tsy maintsy voarakitra sy voamarina aloha ny fandoavana.";card.append(warning);
+    }
    }
    list.append(card);
   }
@@ -448,8 +482,28 @@ async function loadAdminJobRequests(){
 function makeJobButton(label,callback,color){
  const b=document.createElement("button");b.type="button";b.textContent=label;b.style.cssText="margin:8px 6px 0 0;background:"+(color||"#087c54")+";color:#fff;border:0;border-radius:9px;padding:10px 13px;font-weight:700;cursor:pointer";b.addEventListener("click",callback);return b;
 }
+async function recordClientPayment(requestId,method,amount,phone,reference,note){
+ if(!Number.isSafeInteger(amount)||amount<1000||!reference.trim()){alert("Ampidiro ny vola sy référence de transaction.");return;}
+ if(!confirm("Voamarinao fa efa nisy vola nalefa tamin’ny MVola/Airtel Money ve? Horaketina ho MIANDRY fanamarinana izy ity."))return;
+ try{
+  const response=await fetch("/api/admin/client-payments",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"record",request_id:requestId,payment_method:method,amount_ariary:amount,payer_phone:phone,transaction_reference:reference,admin_note:note})});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy voatahiry.");
+  alert(result.message);await loadAdminJobRequests();
+ }catch(e){alert(e.message||"Nisy olana.");}
+}
+async function reviewClientPayment(paymentId,action,note){
+ const promptText=action==="confirm"?"Efa nohamarininao tamin’ny kaonty MVola/Airtel Money na porofo azo antoka ve fa tena voaray ilay vola?":"Lazao ny antony handavana ny porofo fandoavana.";
+ if(action==="confirm"&&!confirm(promptText))return;
+ let reason=note||"";
+ if(action==="reject"){reason=prompt(promptText,reason)||"";if(reason.trim().length<5)return;}
+ try{
+  const response=await fetch("/api/admin/client-payments",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,payment_id:paymentId,admin_note:reason})});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy tontosa.");
+  alert(result.message);await loadAdminJobRequests();
+ }catch(e){alert(e.message||"Nisy olana.");}
+}
 async function actOnJobRequest(id,action,note,budget,workers){
- if(action==="convert"&&!confirm("Hamorona mission miandry fanamarinana ve? Tsy havoaka amin’ny Mpiasa izany."))return;
+ if(action==="convert"&&!confirm("Hamorona mission miandry fanamarinana ve? Voamarina ny fandoavana ary mbola tsy havoaka ho hitan'ny Mpiasa."))return;
  const body={request_id:id,action,admin_note:note};
  if(action==="proposal_sent")body.agreed_budget_ariary=budget;
  if(action==="convert"){body.budget_ariary=budget;body.workers_needed=workers;}
@@ -461,8 +515,6 @@ async function actOnJobRequest(id,action,note,budget,workers){
 }
 document.getElementById("refreshJobRequests").addEventListener("click",loadAdminJobRequests);
 loadAdminJobRequests();
-
-
 
 let activeMessageClientId=null;
 async function loadAdminConversations(){
@@ -542,7 +594,8 @@ async function loadPendingMissions() {
         <strong>Mpiasa:</strong> ${Number(m.workers_needed)}</p>
         <label for="mission-note-${Number(m.id)}">Fanamarihana / porofo fanamarinana</label>
         <input id="mission-note-${Number(m.id)}" maxlength="1000" placeholder="Lazao izay fanamarinana natao">
-        <p class="muted" role="status">Tsy mbola azo avoaka: tsy mbola mifandray amin'ny Wallet ny fanamarinana sy fitazonana ny tetibola.</p>
+        <p class="muted" role="status">${m.confirmed_payment_method ? "Voamarina: "+escapeText(m.confirmed_payment_method==="mvola"?"MVola":"Airtel Money")+" · Réf: "+escapeText(m.confirmed_payment_reference||"") : "Tsy mbola misy fandoavana voamarina mifanaraka amin'ny tetibola."}</p>
+        ${m.confirmed_payment_method ? '<button type="button" onclick="reviewMission('+Number(m.id)+', \'publish\', this)">Avoahy ny iraka</button>' : ""}
         <button type="button" style="background:#a63a35" onclick="reviewMission(${Number(m.id)}, 'reject', this)">Lavina</button>
       </article>`).join("") : "<p>Tsy misy iraka miandry fanamarinana.</p>";
   } catch (error) {

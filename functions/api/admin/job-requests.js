@@ -25,6 +25,8 @@ export async function onRequestPost({request,env}){
    }
    const budget=Number(d.budget_ariary),workers=Number(d.workers_needed);
    if(current.status!=="accepted")return json({success:false,message:"Ny Mpanjifa dia tsy maintsy manaiky ny tolo-kevitra aloha."},409);
+   const payment=await env.DB.prepare("SELECT id FROM client_payments WHERE job_request_id=? AND status='confirmed' AND amount_ariary=? ORDER BY confirmed_at DESC,id DESC LIMIT 1").bind(id,current.agreed_budget_ariary).first();
+   if(!payment)return json({success:false,message:"Tsy mbola voamarina ny fandoavana MVola na Airtel Money. Tsy azo omanina ny mission."},409);
    if(!Number.isSafeInteger(current.agreed_budget_ariary)||current.agreed_budget_ariary<1000||budget!==current.agreed_budget_ariary)return json({success:false,message:"Ny tetibolan'ny mission dia tsy maintsy mitovy tanteraka amin'ny tetibola nifanarahana."},400);
    if(!Number.isInteger(workers)||workers<1||workers>1000||budget<workers)return json({success:false,message:"Tsy mety ny isan'ny Mpiasa na ny tetibola."},400);
    // Ny mission dia foronina ho pending ihany; tsy avoaka ary tsy misy filazana fa voaray ny vola.
