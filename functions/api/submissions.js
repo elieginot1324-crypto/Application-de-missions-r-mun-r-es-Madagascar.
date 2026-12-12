@@ -52,6 +52,8 @@ export async function onRequestPost({ request, env }) {
       if (!Number.isSafeInteger(missionId) || missionId < 1) return json({success:false,message:"Tsy mety ny laharan'ny iraka."},400);
       if (details.length < 10 && !proofUrl) return json({success:false,message:"Ampidiro ny fanazavana na rohy porofo."},400);
       if (proofUrl && (!/^https:\/\//i.test(proofUrl) || proofUrl.length > 2000)) return json({success:false,message:"Rohy porofo tsy mety. HTTPS ihany no azo ampiasaina."},400);
+      const assignment = await env.DB.prepare("SELECT id FROM mission_worker_assignments WHERE mission_id = ? AND worker_id = ? AND status = 'assigned' LIMIT 1").bind(missionId,user.id).first();
+      if (!assignment) return json({success:false,message:"Ny Mpiasa voatendry amin'ity mission ity ihany no afaka mandefa ny asa."},403);
       const existing = await env.DB.prepare("SELECT id, status FROM submissions WHERE mission_id = ? AND worker_id = ? LIMIT 1").bind(missionId,user.id).first();
       if (existing && existing.status !== "revision") return json({success:false,message:"Efa nandefa asa tamin'ity iraka ity ianao."},409);
       if (existing) {
@@ -64,12 +66,13 @@ export async function onRequestPost({ request, env }) {
       const result = await env.DB.prepare(`
         INSERT INTO submissions (mission_id, worker_id, details, proof_url, status, submitted_at)
         SELECT ?, ?, ?, ?, 'submitted', ?
-        WHERE EXISTS (SELECT 1 FROM missions WHERE id = ? AND status = 'open')
-          AND (SELECT COUNT(*) FROM submissions
-               WHERE mission_id = ? AND status IN ('submitted','revision','approved'))
-              < (SELECT workers_needed FROM missions WHERE id = ?)
+        WHERE EXISTS (
+          SELECT 1 FROM missions m
+          JOIN mission_worker_assignments a ON a.mission_id = m.id
+          WHERE m.id = ? AND m.status = 'open' AND a.worker_id = ? AND a.status = 'assigned'
+        )
           AND NOT EXISTS (SELECT 1 FROM submissions WHERE mission_id = ? AND worker_id = ?)
-      `).bind(missionId,user.id,details || null,proofUrl || null,new Date().toISOString(),missionId,missionId,missionId,missionId,user.id).run();
+      `).bind(missionId,user.id,details || null,proofUrl || null,new Date().toISOString(),missionId,user.id,missionId,user.id).run();
       if (!result.meta?.changes) return json({success:false,message:"Tsy misy toerana intsony na tsy misokatra ilay iraka."},409);
       return json({success:true,message:"Voaray ny asa nalefanao. Miandry ny fanamarinana ataon'ny Administrateur MDG Earn."},201);
     }
