@@ -487,3 +487,82 @@ body {
   .header-actions .btn:first-child { display: none; }
   .logo { font-size: 10px; }
 }
+
+
+/* Fanitsiana sary sy kisary: olona roa misongadina, kisary hafa voalanjalanja */
+.hero-visual.hero-photo-panel {
+  overflow: hidden;
+}
+.hero-visual.hero-photo-panel .hero-photo {
+  width: 104%;
+  max-width: none;
+  margin-left: -2%;
+}
+
+.feature-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  margin-bottom: 13px;
+}
+.feature-icon .me-icon-svg {
+  width: 23px;
+  height: 23px;
+}
+.hero-card-icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  font-size: 22px;
+}
+.hero-card-icon .me-icon-svg {
+  width: 23px;
+  height: 23px;
+}
+.referral-highlight-icon {
+  flex-basis: 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  font-size: 20px;
+}
+.role-choice-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
+  font-size: 23px;
+}
+.games-entry-icon {
+  width: 44px;
+  height: 44px;
+  flex-basis: 44px;
+  border-radius: 13px;
+}
+.games-entry-icon svg {
+  width: 25px;
+  height: 25px;
+}
+
+@media (max-width: 700px) {
+  .hero-visual.hero-photo-panel .hero-photo {
+    width: 104%;
+    margin-left: -2%;
+  }
+  .feature-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    margin-bottom: 11px;
+  }
+  .feature-icon .me-icon-svg { width: 22px; height: 22px; }
+  .hero-card-icon { width: 42px; height: 42px; }
+  .referral-highlight-icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    font-size: 18px;
+  }
+  .role-choice-icon { width: 46px; height: 46px; font-size: 21px; }
+  .games-entry-icon { width: 40px; height: 40px; flex-basis: 40px; }
+  .games-entry-icon svg { width: 23px; height: 23px; }
+}
