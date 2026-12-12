@@ -834,10 +834,10 @@ async function loadAdminAssignments(){
     const select=document.createElement("select");
     const first=document.createElement("option");first.value="";first.textContent="Safidio ny Mpiasa";select.append(first);
     for(const w of workers){if(m.assignment_id&&Number(w.id)===Number(m.worker_id))continue;const opt=document.createElement("option");opt.value=w.id;opt.textContent=w.full_name+" (#"+w.id+")";select.append(opt);}
-    const pay=document.createElement("input");pay.type="number";pay.min="0";pay.max=String(Math.floor(Number(m.budget_ariary)*0.9));pay.placeholder="Karama (Ar)";
+    const pay=document.createElement("input");pay.type="number";pay.min="1000";pay.max=String(Math.floor(Number(m.budget_ariary)*0.9));pay.placeholder="Karama (Ar)";
     const note=document.createElement("input");note.maxLength=1000;note.placeholder="Antony fanoloana (raha misy)";
     const btn=document.createElement("button");btn.type="button";btn.textContent=m.assignment_id?"Soloy ny Mpiasa":"Tendreo ny Mpiasa";
-    btn.addEventListener("click",async()=>{const wid=Number(select.value),amount=Number(pay.value);if(!wid||!Number.isSafeInteger(amount)||amount<0){alert("Safidio ny Mpiasa ary ampidiro ny karama.");return;}if(m.assignment_id&&!note.value.trim()){alert("Lazao ny antony hanoloana ilay Mpiasa.");return;}await postAssignment({action:m.assignment_id?"replace":"assign",mission_id:m.id,worker_id:wid,worker_pay_ariary:amount,admin_note:note.value.trim()});});
+    btn.addEventListener("click",async()=>{const wid=Number(select.value),amount=Number(pay.value);if(!wid||!Number.isSafeInteger(amount)||amount<1000){alert("Safidio ny Mpiasa ary ampidiro ny karama.");return;}if(m.assignment_id&&!note.value.trim()){alert("Lazao ny antony hanoloana ilay Mpiasa.");return;}await postAssignment({action:m.assignment_id?"replace":"assign",mission_id:m.id,worker_id:wid,worker_pay_ariary:amount,admin_note:note.value.trim()});});
     card.append(select,pay,note,btn);
    }
    list.append(card);
