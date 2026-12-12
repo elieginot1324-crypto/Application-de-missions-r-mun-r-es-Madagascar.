@@ -38,6 +38,7 @@ export async function onRequestPost({ request, env }) {
     const phone = String(data.phone || "").replace(/[\s()-]/g, "") || null;
     const password = String(data.password || "");
     const role = String(data.role || "");
+    const referralCode = String(data.referral_code || "").trim().toUpperCase();
 
     if (fullName.length < 2 || fullName.length > 100) {
       return json({ success: false, message: "Tsy mety ny anarana." }, 400);
@@ -61,6 +62,12 @@ export async function onRequestPost({ request, env }) {
       return json({ success: false, message: "Safidio ny Mpiasa na Mpanjifa." }, 400);
     }
 
+    let referrer = null;
+    if (referralCode) {
+      if (role !== "worker" || !/^[A-F0-9]{16}$/.test(referralCode)) return json({ success: false, message: "Tsy mety ny rohy fanasana. Ny Mpiasa ihany no afaka misoratra amin'ny alalan'ny fanasana." }, 400);
+      referrer = await env.DB.prepare("SELECT id FROM users WHERE referral_code = ? AND role = 'worker' AND status = 'active' AND security_status = 'clear' LIMIT 1").bind(referralCode).first();
+      if (!referrer) return json({ success: false, message: "Tsy hita na tsy mavitrika intsony ilay kaody fanasana." }, 400);
+    }
     // Fanivanana voalohany ihany; tsy porofo farany momba ny hosoka.
     const suspiciousName =
       /[0-9]{4,}/.test(fullName) ||
@@ -83,14 +90,14 @@ export async function onRequestPost({ request, env }) {
     const accountStatus = needsReview ? "pending" : "active";
     const securityStatus = needsReview ? "review" : "clear";
 
-    await env.DB.batch([
-      env.DB.prepare(
-        "INSERT INTO users (full_name, email, phone, password_hash, role, status, security_status) VALUES (?, ?, ?, ?, ?, ?, ?)"
-      ).bind(fullName, email, phone, passwordHash, role, accountStatus, securityStatus),
-      env.DB.prepare(
-        "INSERT INTO wallets (user_id) SELECT id FROM users WHERE role = 'worker' AND ((? IS NOT NULL AND email = ?) OR (? IS NOT NULL AND phone = ?)) ORDER BY id DESC LIMIT 1"
-      ).bind(email, email, phone, phone)
-    ]);
+    const registrationStatements = [
+      env.DB.prepare("INSERT INTO users (full_name, email, phone, password_hash, role, status, security_status) VALUES (?, ?, ?, ?, ?, ?, ?)").bind(fullName, email, phone, passwordHash, role, accountStatus, securityStatus),
+      env.DB.prepare("INSERT INTO wallets (user_id) SELECT id FROM users WHERE role = 'worker' AND ((? IS NOT NULL AND email = ?) OR (? IS NOT NULL AND phone = ?)) ORDER BY id DESC LIMIT 1").bind(email, email, phone, phone)
+    ];
+    if (referrer && role === "worker") registrationStatements.push(
+      env.DB.prepare("INSERT INTO referrals (referrer_id, referred_user_id, bonus_ariary, status) SELECT ?, id, 1000, 'pending' FROM users WHERE role = 'worker' AND ((? IS NOT NULL AND email = ?) OR (? IS NOT NULL AND phone = ?)) ORDER BY id DESC LIMIT 1").bind(referrer.id, email, email, phone, phone)
+    );
+    await env.DB.batch(registrationStatements);
 
     if (needsReview) {
       return json({
