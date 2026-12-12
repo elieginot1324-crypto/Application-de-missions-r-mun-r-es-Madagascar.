@@ -78,10 +78,6 @@ export async function onRequestPost({ request, env }) {
     if (action === "publish" && (data.funding_confirmed !== true || note.length < 8)) {
       return json({ success:false, message:"Tsy maintsy hamafisina fa voaray sy voamarina ny famatsiam-bola, ary asiana fanamarihana." }, 400);
     }
-    const mission = await env.DB.prepare(`
-      SELECT id, client_id, job_request_id, title, budget_ariary FROM missions WHERE id = ? AND status = 'pending' LIMIT 1
-    `).bind(id).first();
-    if (!mission) return json({ success:false, message:"Tsy hita ilay iraka miandry na efa voakarakara." }, 404);
     const nextStatus = action === "publish" ? "open" : "cancelled";
     const update = await env.DB.prepare(`
       UPDATE missions SET status = ? WHERE id = ? AND status = 'pending'
