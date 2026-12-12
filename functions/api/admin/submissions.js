@@ -28,6 +28,7 @@ export async function onRequestPost({request,env}){
   ];
   if(decision==="approved"){
    statements.push(env.DB.prepare("UPDATE mission_worker_assignments SET status='completed',payout_status='due',ended_at=datetime('now') WHERE mission_id=? AND worker_id=? AND status='assigned' AND EXISTS(SELECT 1 FROM submissions s WHERE s.id=? AND s.status='approved' AND s.mission_id=? AND s.worker_id=?)").bind(submission.mission_id,submission.worker_id,id,submission.mission_id,submission.worker_id));
+   statements.push(env.DB.prepare("UPDATE missions SET status='completed' WHERE id=? AND status='open' AND EXISTS(SELECT 1 FROM mission_worker_assignments WHERE mission_id=? AND worker_id=? AND status='completed')").bind(submission.mission_id,submission.mission_id,submission.worker_id));
   }
   statements.push(env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) SELECT worker_id,?,?,0 FROM submissions WHERE id=? AND status=?").bind(title,message,id,decision));
   statements.push(env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) SELECT ?,?,'submission',?,? WHERE EXISTS(SELECT 1 FROM submissions WHERE id=? AND status=?)").bind(admin.id,"admin_submission_"+decision,id,note||"Fanamarinana nataon'ny Administrateur",id,decision));
