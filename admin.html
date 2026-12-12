@@ -930,12 +930,13 @@ document.getElementById("paymentRequest").addEventListener("change",e=>{
 });
 document.getElementById("clientPaymentForm").addEventListener("submit",async e=>{
  e.preventDefault();
- const button=e.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+ const form=e.currentTarget;
+ const button=form.querySelector('button[type="submit"]');button.disabled=true;
  try{
   const payload={action:"record",request_id:Number(document.getElementById("paymentRequest").value),payment_method:document.getElementById("paymentMethod").value,amount_ariary:Number(document.getElementById("paymentAmount").value),payer_phone:document.getElementById("paymentPhone").value.trim(),transaction_reference:document.getElementById("paymentReference").value.trim(),admin_note:document.getElementById("paymentNote").value.trim()};
   const response=await fetch("/api/admin/client-payments",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
   const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy voarakitra.");
-  alert(result.message);e.currentTarget.reset();await loadClientPayments();
+  alert(result.message);form.reset();await loadClientPayments();
  }catch(err){alert(err.message||"Nisy olana.");}
  finally{button.disabled=false;}
 });
