@@ -53,13 +53,14 @@ export async function onRequestPost({request,env}){
   if(action==="mark_paid"){
    const assignmentId=Number(d.assignment_id),reference=String(d.payout_reference||"").trim().slice(0,200);
    if(!Number.isSafeInteger(assignmentId)||assignmentId<1||reference.length<3)return json({success:false,message:"Ilaina ny référence na porofo fandoavana."},400);
-   const result=await env.DB.prepare("UPDATE mission_worker_assignments SET payout_status='paid',payout_reference=?,paid_at=datetime('now') WHERE id=? AND mission_id=? AND status='completed' AND payout_status='due'").bind(reference,assignmentId,missionId).run();
-   if(!result.meta?.changes)return json({success:false,message:"Tsy mbola azo marihina ho voaloa ity karama ity; tsy maintsy vita sy nekena aloha ny asa."},409);
-   const row=await env.DB.prepare("SELECT worker_id,worker_pay_ariary FROM mission_worker_assignments WHERE id=?").bind(assignmentId).first();
-   await env.DB.batch([
-    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) VALUES(?,'worker_pay_marked_paid','mission',?,?)").bind(admin.id,missionId,"Assignment #"+assignmentId+"; "+row.worker_pay_ariary+" Ar; ref "+reference),
-    env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) VALUES(?,?,?,0)").bind(row.worker_id,"Voamarika fa voaloa ny karamanao","Voarakitra ho voaloa ny karama "+Number(row.worker_pay_ariary).toLocaleString("fr-FR")+" Ar. Référence: "+reference)
+   const row=await env.DB.prepare("SELECT worker_id,worker_pay_ariary FROM mission_worker_assignments WHERE id=? AND mission_id=? AND status='completed' AND payout_status='due'").bind(assignmentId,missionId).first();
+   if(!row)return json({success:false,message:"Tsy mbola azo marihina ho voaloa ity karama ity; tsy maintsy vita sy nekena aloha ny asa."},409);
+   const results=await env.DB.batch([
+    env.DB.prepare("UPDATE mission_worker_assignments SET payout_status='paid',payout_reference=?,paid_at=datetime('now') WHERE id=? AND mission_id=? AND status='completed' AND payout_status='due'").bind(reference,assignmentId,missionId),
+    env.DB.prepare("INSERT INTO audit_logs(actor_user_id,action,target_type,target_id,details) SELECT ?,'worker_pay_marked_paid','mission',?,? WHERE EXISTS(SELECT 1 FROM mission_worker_assignments WHERE id=? AND payout_status='paid' AND payout_reference=?)").bind(admin.id,missionId,"Assignment #"+assignmentId+"; "+row.worker_pay_ariary+" Ar; ref "+reference,assignmentId,reference),
+    env.DB.prepare("INSERT INTO notifications(user_id,title,message,is_read) SELECT ?,?,?,0 WHERE EXISTS(SELECT 1 FROM mission_worker_assignments WHERE id=? AND payout_status='paid' AND payout_reference=?)").bind(row.worker_id,"Voamarika fa voaloa ny karamanao","Voarakitra ho voaloa ny karama "+Number(row.worker_pay_ariary).toLocaleString("fr-FR")+" Ar. Référence: "+reference,assignmentId,reference)
    ]);
+   if(!results[0]?.meta?.changes)return json({success:false,message:"Efa nisy nikarakara ity fandoavana ity."},409);
    return json({success:true,message:"Voarakitra ho voaloa ny karama. Tsy nisy transfert nataon'ny rafitra."});
   }
   return json({success:false,message:"Hetsika tsy fantatra."},400);
