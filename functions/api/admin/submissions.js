@@ -41,6 +41,12 @@ export async function onRequestPost({request,env}){
       AND EXISTS(SELECT 1 FROM users WHERE id=? AND role='worker' AND status='active' AND security_status='clear')
       AND EXISTS(SELECT 1 FROM referrals x JOIN users r ON r.id=x.referrer_id WHERE x.referred_user_id=? AND r.role='worker' AND r.status='active' AND r.security_status='clear')
       AND EXISTS(SELECT 1 FROM submissions WHERE id=? AND status='approved')`).bind(submission.worker_id,submission.worker_id,submission.worker_id,submission.worker_id,id));
+   // Create the inviter's wallet if an older worker account does not yet have one.
+   // Keep this in the same D1 batch so a bonus transaction can never be stranded without a wallet.
+   statements.push(env.DB.prepare(`INSERT INTO wallets(user_id)
+    SELECT r.referrer_id FROM referrals r
+    WHERE r.referred_user_id=? AND r.status='verified'
+      AND NOT EXISTS(SELECT 1 FROM wallets w WHERE w.user_id=r.referrer_id)`).bind(submission.worker_id));
    statements.push(env.DB.prepare(`INSERT INTO wallet_transactions(user_id,amount_ariary,direction,type,description,status,operation_key)
     SELECT r.referrer_id,r.bonus_ariary,'credit','referral_bonus','Bonus fanasana Mpiasa — nahavita ny iraka voalohany','confirmed','referral:'||r.id
     FROM referrals r JOIN users a ON a.id=r.referrer_id JOIN users b ON b.id=r.referred_user_id
