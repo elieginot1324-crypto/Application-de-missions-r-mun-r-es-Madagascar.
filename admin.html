@@ -225,32 +225,6 @@
     </section>
 
     <section class="welcome">
-      <h2>Fandoavan'ny Mpanjifa — MVola / Airtel Money</h2>
-      <p>Voarakitra eto ny vola efa voarain'ny Administrateur ivelan'ny rafitra. Tsy mandefa vola na manamarina transfert ho azy ny MDG Earn. Hamarino amin'ny kaonty ofisialy ny transaction alohan'ny hanekena azy.</p>
-      <p id="clientPaymentsStatus" class="stat-status">Miandry ny fandoavana...</p>
-      <form id="clientPaymentForm" class="menu">
-        <label for="paymentRequest">Fangatahana neken'ny Mpanjifa</label>
-        <select id="paymentRequest" required><option value="">Safidio ny fangatahana</option></select>
-        <label for="paymentMethod">Fomba fandoavana</label>
-        <select id="paymentMethod" required>
-          <option value="mvola">MVola</option>
-          <option value="airtel_money">Airtel Money</option>
-        </select>
-        <label for="paymentAmount">Vola voaray (Ar)</label>
-        <input id="paymentAmount" type="number" min="1000" step="1" required placeholder="Vola nifanarahana">
-        <label for="paymentPhone">Laharana nandoavana (tsy voatery)</label>
-        <input id="paymentPhone" maxlength="32" placeholder="034...">
-        <label for="paymentReference">Référence de transaction</label>
-        <input id="paymentReference" maxlength="120" required placeholder="Référence hita amin'ny MVola/Airtel Money">
-        <label for="paymentNote">Fanamarihana (tsy voatery)</label>
-        <input id="paymentNote" maxlength="500" placeholder="Fanamarihana fanampiny">
-        <button type="submit">Raketo ho miandry fanamarinana</button>
-      </form>
-      <h3>Fandoavana voarakitra</h3>
-      <div id="clientPaymentsList" class="menu"></div>
-    </section>
-
-    <section class="welcome">
       <h2>Hafatra avy amin’ny Mpanjifa</h2>
       <p class="stat-status">Fifandraisana manokana amin’ny Mpanjifa ihany. Tsy misy hafatra alefa mivantana amin’ny Mpiasa.</p>
       <div class="grid">
@@ -459,7 +433,7 @@ async function loadAdminJobRequests(){
   const byRequest={};for(const p of payments)(byRequest[p.job_request_id]??=[]).push(p);
   const items=result.requests||[];
   status.textContent=items.length?items.length+" fangatahana":"Tsy mbola misy fangatahana.";
-  if(!paymentResult.success)status.textContent+=" · Mila ampiharina ny migration fandoavana 0007.";
+  if(!paymentResult.success)status.textContent+=" · Mila ampiharina ny migration fandoavana 0008.";
   list.replaceChildren();
   const labels={received:"Voaray",in_discussion:"Eo am-piresahana",proposal_sent:"Tolo-kevitra nalefa",accepted:"Neken’ny Mpanjifa",declined:"Nolavina",converted:"Efa nomanina ho mission"};
   for(const item of items){
@@ -660,7 +634,7 @@ async function reviewMission(id, action, button) {
     });
     const result = await response.json();
     alert(result.message || "Vita.");
-    if (response.ok && result.success) loadPendingMissions();
+    if (response.ok && result.success) { loadPendingMissions(); loadAdminAssignments(); }
   } catch (error) {
     alert("Tsy afaka mifandray amin'ny mpizara.");
   } finally {
@@ -881,78 +855,6 @@ async function postAssignment(payload){
 loadAdminAssignments();
 
 
-async function loadClientPayments(){
- const status=document.getElementById("clientPaymentsStatus"),list=document.getElementById("clientPaymentsList"),select=document.getElementById("paymentRequest");
- try{
-  const [pr,pp]=await Promise.all([
-   fetch("/api/admin/job-requests",{credentials:"same-origin",cache:"no-store"}),
-   fetch("/api/admin/client-payments",{credentials:"same-origin",cache:"no-store"})
-  ]);
-  const requests=await pr.json(),payments=await pp.json();
-  if(!pr.ok||!requests.success)throw new Error(requests.message||"Tsy afaka naka fangatahana.");
-  if(!pp.ok||!payments.success)throw new Error(payments.message||"Tsy afaka naka fandoavana. Hamarino raha efa napetraka ny migration 0008.");
-  const eligible=(requests.requests||[]).filter(r=>["accepted","converted"].includes(r.status));
-  const oldValue=select.value;select.replaceChildren();
-  const first=document.createElement("option");first.value="";first.textContent="Safidio ny fangatahana nekena";select.append(first);
-  for(const r of eligible){
-   const opt=document.createElement("option");opt.value=r.id;opt.dataset.amount=r.agreed_budget_ariary||"";
-   opt.textContent="#"+r.id+" — "+r.title+" · "+r.client_name+" · "+Number(r.agreed_budget_ariary||0).toLocaleString("fr-FR")+" Ar · "+r.status;
-   select.append(opt);
-  }
-  if(oldValue)select.value=oldValue;
-  document.getElementById("paymentAmount").value=select.selectedOptions[0]?.dataset.amount||"";
-  const items=payments.payments||[];
-  status.textContent=items.length+" fandoavana voarakitra. "+eligible.length+" fangatahana azo ampifandraisina.";
-  list.replaceChildren();
-  const labels={pending:"Miandry fanamarinana",confirmed:"Voamarina",rejected:"Nolavina"};
-  for(const p of items){
-   const card=document.createElement("article");card.className="item";
-   const h=document.createElement("h3");h.textContent="#"+p.id+" — "+(p.request_title||"Fangatahana")+" · "+(p.client_name||"Mpanjifa");
-   const details=document.createElement("p");details.textContent=(p.payment_method==="mvola"?"MVola":"Airtel Money")+" · "+Number(p.amount_ariary).toLocaleString("fr-FR")+" Ar · Réf: "+p.transaction_reference+" · "+(labels[p.status]||p.status);
-   const meta=document.createElement("p");meta.textContent="Laharana: "+(p.payer_phone||"Tsy nomena")+" · Voarakitra: "+p.created_at;
-   card.append(h,details,meta);
-   if(p.admin_note){const note=document.createElement("p");note.textContent="Fanamarihana: "+p.admin_note;card.append(note);}
-   if(p.status==="pending"){
-    const note=document.createElement("input");note.maxLength=500;note.placeholder="Fanamarihana / antony fandavana (takiana raha mandà)";
-    const confirm=document.createElement("button");confirm.type="button";confirm.textContent="Hamarino fa voaray";
-    confirm.addEventListener("click",()=>reviewClientPayment(p.id,"confirm","",confirm));
-    const reject=document.createElement("button");reject.type="button";reject.textContent="Lavina";reject.style.background="#a63a35";
-    reject.addEventListener("click",()=>reviewClientPayment(p.id,"reject",note.value.trim(),reject));
-    card.append(note,confirm,reject);
-   }
-   list.append(card);
-  }
-  if(!items.length)list.textContent="Mbola tsy misy fandoavana voarakitra.";
- }catch(e){status.textContent=e.message||"Nisy olana tamin'ny fakana ny fandoavana.";}
-}
-document.getElementById("paymentRequest").addEventListener("change",e=>{
- document.getElementById("paymentAmount").value=e.target.selectedOptions[0]?.dataset.amount||"";
-});
-document.getElementById("clientPaymentForm").addEventListener("submit",async e=>{
- e.preventDefault();
- const form=e.currentTarget;
- const button=form.querySelector('button[type="submit"]');button.disabled=true;
- try{
-  const payload={action:"record",request_id:Number(document.getElementById("paymentRequest").value),payment_method:document.getElementById("paymentMethod").value,amount_ariary:Number(document.getElementById("paymentAmount").value),payer_phone:document.getElementById("paymentPhone").value.trim(),transaction_reference:document.getElementById("paymentReference").value.trim(),admin_note:document.getElementById("paymentNote").value.trim()};
-  const response=await fetch("/api/admin/client-payments",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy voarakitra.");
-  alert(result.message);form.reset();await loadClientPayments();
- }catch(err){alert(err.message||"Nisy olana.");}
- finally{button.disabled=false;}
-});
-async function reviewClientPayment(id,action,note,button){
- if(action==="reject"&&note.length<5){alert("Lazao mazava ny antony fandavana.");return;}
- if(action==="confirm"&&!confirm("Efa nojerenanao tao amin'ny kaonty MVola/Airtel Money ofisialy ve fa tena voaray ilay vola?"))return;
- if(action==="reject"&&!confirm("Hanilika ity porofo fandoavana ity ve ianao?"))return;
- button.disabled=true;
- try{
-  const response=await fetch("/api/admin/client-payments",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,payment_id:id,admin_note:note})});
-  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy tontosa.");
-  alert(result.message);await loadClientPayments();loadPendingMissions();
- }catch(e){alert(e.message||"Nisy olana.");}
- finally{button.disabled=false;}
-}
-loadClientPayments();
 
 </script></body>
 </html>
