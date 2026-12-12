@@ -24,9 +24,17 @@ export async function onRequestGet({ request, env }) {
     const admin = await getAdmin(request, env);
     if (!admin) return json({ success:false, message:"Tsy nahazo alalana. Administrateur ihany." }, 403);
     const result = await env.DB.prepare(`
-      SELECT m.id, m.client_id, m.title, m.description, m.category,
+      SELECT m.id, m.client_id, m.job_request_id, m.title, m.description, m.category,
              m.budget_ariary, m.workers_needed, m.status, m.created_at,
-             u.full_name AS client_name
+             u.full_name AS client_name,
+             (SELECT p.payment_method FROM client_payments p
+              WHERE p.job_request_id = m.job_request_id AND p.status = 'confirmed'
+                AND p.amount_ariary = m.budget_ariary
+              ORDER BY p.confirmed_at DESC, p.id DESC LIMIT 1) AS confirmed_payment_method,
+             (SELECT p.transaction_reference FROM client_payments p
+              WHERE p.job_request_id = m.job_request_id AND p.status = 'confirmed'
+                AND p.amount_ariary = m.budget_ariary
+              ORDER BY p.confirmed_at DESC, p.id DESC LIMIT 1) AS confirmed_payment_reference
       FROM missions m JOIN users u ON u.id = m.client_id
       WHERE m.status = 'pending'
       ORDER BY m.created_at ASC LIMIT 100
@@ -49,16 +57,29 @@ export async function onRequestPost({ request, env }) {
       return json({ success:false, message:"Tsy mety ny fangatahana." }, 400);
     }
     if (action === "publish") {
-      return json({
-        success:false,
-        message:"Tsy mbola azo avoaka ny iraka: mbola tsy misy rafitra escrow sy fanamarinana fidiram-bola mifandray amin'ny Wallet. Ajanona aloha ny famoahana mba hiarovana ny Mpanjifa sy ny Mpiasa."
-      }, 409);
+      if (data.funding_confirmed !== true || note.length < 8) {
+        return json({success:false,message:"Tsy maintsy hamafisina ny fandraisana vola ary asiana fanamarihana."},400);
+      }
+    }
+    const mission = await env.DB.prepare(`
+      SELECT id, client_id, job_request_id, title, budget_ariary
+      FROM missions WHERE id = ? AND status = 'pending' LIMIT 1
+    `).bind(id).first();
+    if (!mission) return json({success:false,message:"Tsy hita ilay iraka miandry na efa voakarakara."},404);
+    if (action === "publish") {
+      if (!mission.job_request_id) return json({success:false,message:"Tsy misy fangatahana mpanjifa mifandray amin'ity mission ity."},409);
+      const payment = await env.DB.prepare(`
+        SELECT id FROM client_payments
+        WHERE job_request_id = ? AND status = 'confirmed' AND amount_ariary = ?
+        ORDER BY confirmed_at DESC, id DESC LIMIT 1
+      `).bind(mission.job_request_id, mission.budget_ariary).first();
+      if (!payment) return json({success:false,message:"Tsy mbola misy fandoavana MVola na Airtel Money voamarina mifanaraka amin'ny tetibolan'ity mission ity."},409);
     }
     if (action === "publish" && (data.funding_confirmed !== true || note.length < 8)) {
       return json({ success:false, message:"Tsy maintsy hamafisina fa voaray sy voamarina ny famatsiam-bola, ary asiana fanamarihana." }, 400);
     }
     const mission = await env.DB.prepare(`
-      SELECT id, client_id, title FROM missions WHERE id = ? AND status = 'pending' LIMIT 1
+      SELECT id, client_id, job_request_id, title, budget_ariary FROM missions WHERE id = ? AND status = 'pending' LIMIT 1
     `).bind(id).first();
     if (!mission) return json({ success:false, message:"Tsy hita ilay iraka miandry na efa voakarakara." }, 404);
     const nextStatus = action === "publish" ? "open" : "cancelled";
