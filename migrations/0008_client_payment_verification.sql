@@ -21,3 +21,6 @@ CREATE INDEX IF NOT EXISTS idx_client_payments_request_created
   ON client_payments(job_request_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_client_payments_status
   ON client_payments(status, created_at);
+-- A request may have only one confirmed payment, even if two Admin actions race.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_one_confirmed_payment_per_request
+  ON client_payments(job_request_id) WHERE status = 'confirmed';
