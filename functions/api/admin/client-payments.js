@@ -19,7 +19,7 @@ export async function onRequestGet({request,env}){
    ORDER BY p.created_at DESC,p.id DESC LIMIT 300
   `).all();
   return json({success:true,payments:r.results||[]});
- }catch(e){console.error("ADMIN_CLIENT_PAYMENTS_GET",e);return json({success:false,message:"Tsy hita ny tabilao fandoavana. Ampiharo aloha ny migration 0007."},503);}
+ }catch(e){console.error("ADMIN_CLIENT_PAYMENTS_GET",e);return json({success:false,message:"Tsy hita ny tabilao fandoavana. Ampiharo aloha ny migration 0008."},503);}
 }
 export async function onRequestPost({request,env}){
  try{
