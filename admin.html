@@ -460,7 +460,7 @@ async function loadAdminJobRequests(){
     card.append(makeJobButton("Alefa ny tolo-kevitra",()=>actOnJobRequest(item.id,"proposal_sent",note.value,Number(budget.value))));
     card.append(makeJobButton("Lavina",()=>actOnJobRequest(item.id,"declined",note.value),"#a63a35"));
    }else if(item.status==="accepted"||item.status==="converted"){
-    if(paymentResult.success&&!confirmed&&item.status==="accepted"){
+    if(paymentResult.success&&!confirmed&&!requestPayments.some(p=>p.status==="pending")&&item.status==="accepted"){
      const method=document.createElement("select");method.innerHTML='<option value="mvola">MVola</option><option value="airtel_money">Airtel Money</option>';
      const amount=document.createElement("input");amount.type="number";amount.min="1000";amount.value=String(item.agreed_budget_ariary||"");amount.placeholder="Vola voaray (Ar)";
      const phone=document.createElement("input");phone.type="tel";phone.placeholder="Laharana nandefa vola (tsy voatery)";
