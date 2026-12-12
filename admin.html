@@ -197,6 +197,13 @@
     </section>
 
     <section class="welcome">
+      <h2>Fanendrena Mpiasa tokana sy fitantanana karama</h2>
+      <p>Mission iray = Mpiasa iray. Ny Admin no mametra ny karama. Soloina ihany ny Mpiasa raha mbola tsy misy asa nalefa na nekena. Ny karama dia marihina ho voaloa rehefa vita ivelan'ny rafitra ny transfert.</p>
+      <p id="assignmentStatus" class="stat-status">Miandry ny angona...</p>
+      <div id="assignmentList" class="menu"></div>
+    </section>
+
+    <section class="welcome">
       <h2>Mpikambana miandry fanamarinana</h2>
       <p>Fanamarinana fiarovana sy maha-ara-dalàna ny kaonty ihany no atao eto. Tsy midika ho fanamarinana diplaoma na fahaiza-manao izany.</p>
       <p id="pendingMembersStatus" class="stat-status"><span class="me-loading"><span class="me-spinner" aria-hidden="true"></span>Miandry ny angona...</span></p>
@@ -795,6 +802,57 @@ async function reviewAdminSubmission(id,decision,button){
  finally{button.disabled=false;button.textContent=old;}
 }
 loadAdminSubmissions();
+
+
+async function loadAdminAssignments(){
+ const status=document.getElementById("assignmentStatus"),list=document.getElementById("assignmentList");
+ try{
+  const response=await fetch("/api/admin/mission-assignments",{credentials:"same-origin",cache:"no-store"});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy afaka naka ny fanendrena.");
+  const workers=result.workers||[],missions=result.missions||[];
+  status.textContent=missions.length+" mission hita.";
+  list.replaceChildren();
+  for(const m of missions){
+   const card=document.createElement("article");card.className="item";
+   const h=document.createElement("h2");h.textContent=m.title||("Mission #"+m.id);
+   const details=document.createElement("p");details.textContent="Tetibola: "+Number(m.budget_ariary).toLocaleString("fr-FR")+" Ar";
+   card.append(h,details);
+   if(m.assignment_id&&m.assignment_status==="completed"){
+    const paid=document.createElement("p");paid.textContent="Mpiasa nahavita: "+(m.worker_name||("Mpiasa #"+m.worker_id))+" · Karama: "+Number(m.worker_pay_ariary).toLocaleString("fr-FR")+" Ar · "+(m.payout_status==="paid"?"Efa voaloa":"Miandry fandoavana");card.append(paid);
+    if(m.payout_status==="due"){
+     const ref=document.createElement("input");ref.placeholder="Référence / porofo fandoavana";
+     const btn=document.createElement("button");btn.type="button";btn.textContent="Mariho fa voaloa";
+     btn.addEventListener("click",async()=>{if(!ref.value.trim()){alert("Ampidiro ny référence fandoavana.");return;}await postAssignment({action:"mark_paid",mission_id:m.id,assignment_id:m.assignment_id,payout_reference:ref.value.trim()});});
+     card.append(ref,btn);
+    }
+   }else{
+    if(m.assignment_id){
+     const current=document.createElement("p");current.textContent="Mpiasa voatendry: "+(m.worker_name||("Mpiasa #"+m.worker_id))+" · Karama: "+Number(m.worker_pay_ariary).toLocaleString("fr-FR")+" Ar";card.append(current);
+    }else{
+     const empty=document.createElement("p");empty.textContent="Mbola tsy misy Mpiasa voatendry.";card.append(empty);
+    }
+    const select=document.createElement("select");
+    const first=document.createElement("option");first.value="";first.textContent="Safidio ny Mpiasa";select.append(first);
+    for(const w of workers){if(m.assignment_id&&Number(w.id)===Number(m.worker_id))continue;const opt=document.createElement("option");opt.value=w.id;opt.textContent=w.full_name+" (#"+w.id+")";select.append(opt);}
+    const pay=document.createElement("input");pay.type="number";pay.min="1000";pay.max=String(Math.floor(Number(m.budget_ariary)*0.9));pay.placeholder="Karama (Ar)";
+    const note=document.createElement("input");note.maxLength=1000;note.placeholder="Antony fanoloana (raha misy)";
+    const btn=document.createElement("button");btn.type="button";btn.textContent=m.assignment_id?"Soloy ny Mpiasa":"Tendreo ny Mpiasa";
+    btn.addEventListener("click",async()=>{const wid=Number(select.value),amount=Number(pay.value);if(!wid||!Number.isSafeInteger(amount)||amount<1000){alert("Safidio ny Mpiasa ary ampidiro ny karama.");return;}if(m.assignment_id&&!note.value.trim()){alert("Lazao ny antony hanoloana ilay Mpiasa.");return;}await postAssignment({action:m.assignment_id?"replace":"assign",mission_id:m.id,worker_id:wid,worker_pay_ariary:amount,admin_note:note.value.trim()});});
+    card.append(select,pay,note,btn);
+   }
+   list.append(card);
+  }
+  if(!missions.length)list.textContent="Tsy misy mission misokatra na vita.";
+ }catch(e){status.textContent=e.message||"Nisy olana tamin'ny fakana ny fanendrena.";}
+}
+async function postAssignment(payload){
+ try{
+  const response=await fetch("/api/admin/mission-assignments",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const result=await response.json();if(!response.ok||!result.success)throw new Error(result.message||"Tsy tontosa.");
+  alert(result.message);await loadAdminAssignments();
+ }catch(e){alert(e.message||"Nisy olana.");}
+}
+loadAdminAssignments();
 
 </script></body>
 </html>

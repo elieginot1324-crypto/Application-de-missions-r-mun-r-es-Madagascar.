@@ -25,13 +25,18 @@ export async function onRequestGet({ request, env }) {
     if (user.role !== "worker") {
       return json({ success:false, message:"Ny Mpiasa ihany no mahazo mijery iraka." }, 403);
     }
-    // Ajanona aloha ny lisitra mandra-pisy fanamarinana famatsiam-bola
-    // sy karama voafaritra ho an'ny Worker. Tsy tokony hisy asa tsy azo antoka hiseho.
+    const result = await env.DB.prepare(`
+      SELECT m.id,m.title,m.description,m.category,m.budget_ariary,m.status,m.created_at,
+             a.id AS assignment_id,a.worker_pay_ariary
+      FROM mission_worker_assignments a
+      JOIN missions m ON m.id=a.mission_id
+      WHERE a.worker_id=? AND a.status='assigned' AND m.status='open'
+      ORDER BY m.created_at DESC LIMIT 100
+    `).bind(user.id).all();
     return json({
-      success: true,
-      temporarily_unavailable: true,
-      missions: [],
-      message: "Mbola tsy misokatra ny iraka. Miandry ny rafitra fanamarinana ny famatsiam-bola sy ny valisoa izahay mba hiarovana ny Mpiasa."
+      success:true,
+      missions:result.results||[],
+      message:result.results?.length ? "Ireo mission natokana ho anao ihany no aseho." : "Mbola tsy misy mission voatendry ho anao."
     });
 
   } catch (error) {
