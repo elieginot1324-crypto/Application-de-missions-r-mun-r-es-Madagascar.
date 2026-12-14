@@ -285,7 +285,7 @@
 
     .hero-content {
       display: grid;
-      grid-template-columns: 1.1fr .9fr;
+      grid-template-columns: minmax(0, 1fr);
       align-items: center;
       gap: 55px;
     }
@@ -352,6 +352,7 @@
     }
  
     .hero-visual.hero-photo-panel {
+      display: none;
       min-height: 0;
       height: fit-content;
       align-self: center;
